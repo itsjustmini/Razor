@@ -159,6 +159,17 @@ namespace Assistant
 
         public abstract void SetPosition(uint x, uint y, uint z, byte dir);
 
+        /// <summary>
+        /// The client asked the server to take a step, or to turn if it isn't facing that direction yet
+        /// </summary>
+        public virtual void OnWalkRequest(Direction dir)
+        {
+        }
+
+        public virtual void OnWalkRejected(Point3D position, Direction dir)
+        {
+        }
+
         public abstract string GetClientVersion();
 
         public abstract string GetUoFilePath();

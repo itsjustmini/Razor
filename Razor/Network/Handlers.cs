@@ -78,6 +78,7 @@ namespace Assistant
             PacketHandler.RegisterServerToClientFilter(0x1C, AsciiSpeech);
             PacketHandler.RegisterServerToClientViewer(0x1D, RemoveObject);
             PacketHandler.RegisterServerToClientFilter(0x20, MobileUpdate);
+            PacketHandler.RegisterServerToClientViewer(0x21, MovementRejected);
             PacketHandler.RegisterServerToClientViewer(0x24, BeginContainerContent);
             PacketHandler.RegisterServerToClientFilter(0x25, ContainerContentUpdate);
             PacketHandler.RegisterServerToClientViewer(0x27, LiftReject);
@@ -647,9 +648,9 @@ namespace Assistant
             if (World.Player != null)
             {
                 Direction dir = (Direction) p.ReadByte();
-                byte seq = p.ReadByte();
 
                 World.Player.Direction = (dir & Direction.Mask);
+                Client.Instance.OnWalkRequest(dir);
 
                 WalkAction.LastWalkTime = DateTime.UtcNow;
                 if (MacroManager.AcceptActions)
@@ -657,6 +658,16 @@ namespace Assistant
 
                 ScriptManager.AddToScript($"walk '{dir}'");
             }
+        }
+
+        private static void MovementRejected(PacketReader p, PacketHandlerEventArgs args)
+        {
+            p.ReadByte(); // sequence
+            ushort x = p.ReadUInt16();
+            ushort y = p.ReadUInt16();
+            Direction dir = (Direction) p.ReadByte();
+
+            Client.Instance.OnWalkRejected(new Point3D(x, y, p.ReadSByte()), dir);
         }
 
         private static void ContainerContentUpdate(Packet p, PacketHandlerEventArgs args)

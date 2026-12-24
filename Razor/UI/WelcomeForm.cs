@@ -389,7 +389,7 @@ namespace Assistant
             // 
             this.openFile.DefaultExt = "exe";
             this.openFile.FileName = "client.exe";
-            this.openFile.Filter = "UO Client|client.exe";
+            this.openFile.Filter = "UO Client|client*.exe";
             this.openFile.Title = "Select UO Client";
             // 
             // WelcomeForm

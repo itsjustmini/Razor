@@ -109,6 +109,6 @@ If you're using the legacy client, to The first time you run Razor, it will open
 
 ![welcome](../images/welcome.png)
 
-Browse to your `client.exe` that you want to run along with Razor. Set the **UO Data Directory** (most likely the same path as your `client.exe`). Either use the pre-configured servers or enter your own server in the list here.
+Browse to your `client.exe` (or `client_beta.exe`) that you want to run along with Razor. Set the **UO Data Directory** (most likely the same path as your `client.exe`). Either use the pre-configured servers or enter your own server in the list here.
 
 Click **OK** to open Razor and Ultima Online.

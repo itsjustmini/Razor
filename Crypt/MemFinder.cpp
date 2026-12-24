@@ -1,22 +1,55 @@
 #include "stdafx.h"
 #include "MemFinder.h"
 
+static IMAGE_NT_HEADERS32 *GetClientHeaders()
+{
+	BYTE *base = (BYTE*)GetModuleHandle(NULL);
+	return (IMAGE_NT_HEADERS32*)(base + ((IMAGE_DOS_HEADER*)base)->e_lfanew);
+}
+
+DWORD MemFinder::FromPreferred(DWORD address)
+{
+	return (DWORD)GetModuleHandle(NULL) + (address - PREFERRED_BASE);
+}
+
+bool MemFinder::IsRelocatable()
+{
+	return (GetClientHeaders()->OptionalHeader.DllCharacteristics & IMAGE_DLLCHARACTERISTICS_DYNAMIC_BASE) != 0;
+}
+
+// Only the parts of the client's own image that are backed by the exe file are searched. Everything we look
+// for is code or initialized data, and the SDL client has almost 90MB of zeroed data that isn't worth reading.
 DWORD MemFinder::Find(const void *data, int length, DWORD addressHint, DWORD addressMax)
 {
-	for (DWORD addr = addressHint; addr < addressMax; addr++)
-	{
-		if (IsBadReadPtr((void*)addr, length)) {
-			continue;
-		}
+	DWORD base = (DWORD)GetModuleHandle(NULL);
+	IMAGE_NT_HEADERS32 *headers = GetClientHeaders();
+	IMAGE_SECTION_HEADER *section = IMAGE_FIRST_SECTION(headers);
+	const BYTE first = *(const BYTE*)data;
 
-		__try
-		{
-			if (memcmp((const void*)addr, data, length) == 0)
-				return addr;
-		}
-		__except (EXCEPTION_ACCESS_VIOLATION)
-		{
+	for (int i = 0; i < headers->FileHeader.NumberOfSections; i++, section++)
+	{
+		DWORD start = base + section->VirtualAddress;
+		DWORD end = start + min(section->SizeOfRawData, section->Misc.VirtualSize);
+
+		if (start < addressHint)
+			start = addressHint;
+		if (end > addressMax)
+			end = addressMax;
+
+		if (start >= end || end - start < (DWORD)length || IsBadReadPtr((void*)start, end - start))
 			continue;
+
+		const DWORD last = end - length;
+		while (start <= last)
+		{
+			const void *match = memchr((const void*)start, first, last - start + 1);
+			if (!match)
+				break;
+
+			if (memcmp(match, data, length) == 0)
+				return (DWORD)match;
+
+			start = (DWORD)match + 1;
 		}
 	}
 
@@ -36,7 +69,6 @@ MemFinder::~MemFinder()
 void MemFinder::Clear()
 {
 	_Executed = false;
-	_StartPos = 0xFFFFFFFF;
 
 	for (unsigned int i = 0; i<_Entries.size(); i++)
 		delete[] _Entries[i].Data;
@@ -55,9 +87,6 @@ void MemFinder::AddEntry(const void *data, int length, unsigned int maxResults, 
 	ent.Length = length;
 	ent.MaxResults = maxResults;
 	ent.PositionHint = hint;
-
-	if (hint < _StartPos)
-		_StartPos = hint;
 
 	_Entries.push_back(ent);
 }
@@ -86,40 +115,19 @@ DWORD MemFinder::GetAddress(const void *data, int length, unsigned int idx)
 
 void MemFinder::Execute()
 {
-	bool allDone = false;
-	for (DWORD pos = _StartPos; pos < 0x02000000 && !allDone; pos++)
+	for (unsigned int i = 0; i < _Entries.size(); i++)
 	{
-		__try
+		Entry &e = _Entries[i];
+		DWORD pos = FromPreferred(e.PositionHint);
+
+		while (e.Results.size() < e.MaxResults)
 		{
-			allDone = true;
-			for (unsigned int i = 0; i < _Entries.size(); i++)
-			{
-				Entry &e = _Entries[i];
+			pos = Find(e.Data, e.Length, pos);
+			if (!pos)
+				break;
 
-				if (e.Results.size() >= e.MaxResults) {
-					/* Already found this entry */
-					continue;
-				}
-
-				if (IsBadReadPtr((void*)pos, e.Length)) {
-					continue;
-				}
-
-				allDone = false;
-
-				if (e.PositionHint > pos) {
-					/* This entry always appears in memory after this position */
-					continue;
-				}
-
-				if (!memcmp((void*)pos, e.Data, e.Length)) {
-					e.Results.push_back(pos);
-				}
-			}
-		}
-		__except (EXCEPTION_ACCESS_VIOLATION)
-		{
-			break;
+			e.Results.push_back(pos);
+			pos++;
 		}
 	}
 

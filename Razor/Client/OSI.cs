@@ -122,6 +122,9 @@ namespace Assistant
         [DllImport("Crypt.dll")]
         internal static unsafe extern IntPtr GetUOVersion();
 
+        [DllImport("Crypt.dll")]
+        private static unsafe extern int IsPositionScanned();
+
         [DllImport("Loader.dll")]
         private static unsafe extern uint Load(string exe, string dll, string func, void* dllData, int dataLen,
             out uint pid);
@@ -886,6 +889,41 @@ namespace Assistant
         public override void SetPosition(uint x, uint y, uint z, byte dir)
         {
             CalibratePosition(x, y, z, dir);
+
+            m_WalkDirection = (Direction) dir & Direction.Mask;
+        }
+
+        // Clients that can be loaded at any address don't let us read the player's position from memory.
+        // For those, follow the steps the client takes. Like the client, don't wait for the server to accept a step:
+        // the position has to match the direction, or things like opening doors are done for the wrong tile.
+        private Direction m_WalkDirection;
+
+        public override void OnWalkRequest(Direction dir)
+        {
+            if (World.Player == null || IsPositionScanned() != 0)
+                return;
+
+            dir &= Direction.Mask;
+
+            if (dir != m_WalkDirection)
+            {
+                m_WalkDirection = dir; // only turned
+                return;
+            }
+
+            int x = World.Player.Position.X, y = World.Player.Position.Y;
+            Utility.Offset(dir, ref x, ref y);
+
+            World.Player.Position = new Point3D(x, y, Map.ZTop(World.Player.Map, x, y, World.Player.Position.Z));
+        }
+
+        public override void OnWalkRejected(Point3D position, Direction dir)
+        {
+            if (World.Player == null || IsPositionScanned() != 0)
+                return;
+
+            m_WalkDirection = dir & Direction.Mask;
+            World.Player.Position = position;
         }
 
         private static uint WM_KEYDOWN = 0x100, WM_KEYUP = 0x101;
