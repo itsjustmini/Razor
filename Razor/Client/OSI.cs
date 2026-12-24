@@ -125,6 +125,9 @@ namespace Assistant
         [DllImport("Crypt.dll")]
         private static unsafe extern int IsPositionScanned();
 
+        [DllImport("Crypt.dll", CallingConvention = CallingConvention.Cdecl)]
+        private static unsafe extern int GetPacketLength(byte* packet, int length);
+
         [DllImport("Loader.dll")]
         private static unsafe extern uint Load(string exe, string dll, string func, void* dllData, int dataLen,
             out uint pid);
@@ -514,6 +517,7 @@ namespace Assistant
 
                     m_Ready = true;
                     Engine.MainWindow.MainForm_EndLoad();
+                    UseClientPacketLengths();
                     break;
 
                 case UONetMessage.NotReady:
@@ -778,6 +782,22 @@ namespace Assistant
             buffer->Length += len;
         }
 
+        /// <summary>
+        /// The client knows best how long its packets are. With a wrong length everything after that packet gets stuck.
+        /// </summary>
+        private static void UseClientPacketLengths()
+        {
+            for (int i = 0; i <= byte.MaxValue; i++)
+            {
+                byte id = (byte) i;
+                int length = GetPacketLength(&id, 1); // 0 when the length is in the packet
+
+                // 0x2000 is used for packets the client only sends itself
+                if (length > 0 && length < 0x2000)
+                    PacketsTable.SetPacketLength(id, (short) length);
+            }
+        }
+
         private void HandleComm(Buffer* inBuff, Buffer* outBuff, Queue<Packet> queue, PacketPath path)
         {
             CommMutex.WaitOne();
@@ -785,9 +805,13 @@ namespace Assistant
             {
                 byte* buff = (&inBuff->Buff0) + inBuff->Start;
 
-                short len = PacketsTable.GetPacketLength(buff, inBuff->Length);
+                int len = PacketsTable.GetPacketLength(buff, inBuff->Length);
                 if (len > inBuff->Length || len <= 0)
+                {
+                    if (Packet.Logging)
+                        Packet.Log($"{path}: waiting for the rest of 0x{buff[0]:X2}, have {inBuff->Length} of {len}");
                     break;
+                }
 
                 inBuff->Start += len;
                 inBuff->Length -= len;
