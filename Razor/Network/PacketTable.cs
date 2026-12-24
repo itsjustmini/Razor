@@ -22,7 +22,7 @@ namespace Assistant
 {
     public static class PacketsTable
     {
-        private static readonly short[] _packetsTable = new short[255]
+        private static readonly short[] _packetsTable = new short[256]
         {
             0x0068, // 0x00
             0x0005, // 0x01
@@ -278,10 +278,11 @@ namespace Assistant
             0x02, // fb
             -1, // fc
             -1, // fd
+            -1, // fe
             -1 // ff
         };
 
-        public static unsafe short GetPacketLength(byte* buff, int length)
+        public static unsafe int GetPacketLength(byte* buff, int length)
         {
             if (length <= 0)
             {
@@ -295,10 +296,15 @@ namespace Assistant
 
             if (length >= 3)
             {
-                return (short) (buff[1] << 8 | buff[2]);
+                return buff[1] << 8 | buff[2];
             }
 
             return 0;
+        }
+
+        public static void SetPacketLength(byte id, short length)
+        {
+            _packetsTable[id] = length;
         }
 
         public static bool IsDynLength(byte id)
