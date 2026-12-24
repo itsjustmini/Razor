@@ -23,6 +23,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Assistant.Agents;
 using Assistant.Core;
+using Assistant.Filters;
 using Assistant.Gumps;
 using Assistant.Macros;
 using Assistant.UI;
@@ -546,6 +547,8 @@ namespace Assistant
             if (Engine.MainWindow != null && Engine.MainWindow.MapWindow != null)
                 Engine.MainWindow.SafeAction(f => f.MapWindow.PlayerMoved());
 
+            AreaMusic.Update();
+
             base.OnPositionChanging(oldPos);
         }
 
@@ -582,6 +585,8 @@ namespace Assistant
 
             if (Engine.MainWindow != null && Engine.MainWindow.MapWindow != null)
                 Engine.MainWindow.SafeAction(s => s.MapWindow.PlayerMoved());
+
+            AreaMusic.Update(cur);
         }
 
         /*public override void OnMapChange( byte old, byte cur )

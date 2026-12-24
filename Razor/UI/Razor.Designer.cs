@@ -300,6 +300,7 @@ namespace Assistant
         private CheckBox showFilteredSound;
         private CheckBox showPlayingSoundInfo;
         private CheckBox showPlayingMusic;
+        private CheckBox playAreaMusic;
         private CheckBox playInClient;
         private Button playMusic;
         private ComboBox playableMusicList;
@@ -649,6 +650,7 @@ namespace Assistant
             this.playableMusicList = new System.Windows.Forms.ComboBox();
             this.playMusic = new System.Windows.Forms.Button();
             this.showPlayingMusic = new System.Windows.Forms.CheckBox();
+            this.playAreaMusic = new System.Windows.Forms.CheckBox();
             this.showPlayingSoundInfo = new System.Windows.Forms.CheckBox();
             this.showFilteredSound = new System.Windows.Forms.CheckBox();
             this.playInClient = new System.Windows.Forms.CheckBox();
@@ -4069,6 +4071,7 @@ namespace Assistant
             this.subFilterSoundMusic.Controls.Add(this.playableMusicList);
             this.subFilterSoundMusic.Controls.Add(this.playMusic);
             this.subFilterSoundMusic.Controls.Add(this.showPlayingMusic);
+            this.subFilterSoundMusic.Controls.Add(this.playAreaMusic);
             this.subFilterSoundMusic.Controls.Add(this.showPlayingSoundInfo);
             this.subFilterSoundMusic.Controls.Add(this.showFilteredSound);
             this.subFilterSoundMusic.Controls.Add(this.playInClient);
@@ -4110,6 +4113,17 @@ namespace Assistant
             this.showPlayingMusic.Text = "Show playing music info";
             this.showPlayingMusic.UseVisualStyleBackColor = true;
             this.showPlayingMusic.CheckedChanged += new System.EventHandler(this.showPlayingMusic_CheckedChanged);
+            // 
+            // playAreaMusic
+            // 
+            this.playAreaMusic.AutoSize = true;
+            this.playAreaMusic.Location = new System.Drawing.Point(215, 240);
+            this.playAreaMusic.Name = "playAreaMusic";
+            this.playAreaMusic.Size = new System.Drawing.Size(215, 19);
+            this.playAreaMusic.TabIndex = 9;
+            this.playAreaMusic.Text = "Play music for towns and dungeons";
+            this.playAreaMusic.UseVisualStyleBackColor = true;
+            this.playAreaMusic.CheckedChanged += new System.EventHandler(this.playAreaMusic_CheckedChanged);
             // 
             // showPlayingSoundInfo
             // 

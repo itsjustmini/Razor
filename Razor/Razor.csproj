@@ -230,6 +230,7 @@
     <Compile Include="Core\OverheadManager.cs" />
     <Compile Include="Core\WaypointManager.cs" />
     <Compile Include="Filters\SoundMusicManager.cs" />
+    <Compile Include="Filters\AreaMusic.cs" />
     <Compile Include="Filters\TargetFilterManager.cs" />
     <Compile Include="Core\FriendsManager.cs" />
     <Compile Include="Core\MessageInBottleCapture.cs" />

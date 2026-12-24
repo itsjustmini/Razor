@@ -58,3 +58,7 @@ Mobiles on this list will be ignored completely by Razor.
     - If a sound plays, show the name in system messages.
 * Play Music In Client
     - Plays the specific song in the client if logged in.
+* Show playing music info
+    - If the server plays music, show the name in system messages.
+* Play music for towns and dungeons
+    - Plays the music of the town or dungeon you are in, for servers that don't do that themselves. It stops a few seconds after you leave. If the server plays something, that is left alone. You can change the areas and their music in `areamusic.def`. Off by default.

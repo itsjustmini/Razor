@@ -167,6 +167,7 @@ MainForm::showTargetMessagesOverChar=Show Target Self/Last/Clear Overhead
 MainForm::showOverheadMessages=Enabled
 MainForm::goldPerDisplay=Enable Gold Per Sec/Min/Hour Counters
 MainForm::stealthOverhead=Overhead
+MainForm::playAreaMusic=Play music for towns and dungeons
 MainForm::trackIncomingGold=Enable gold per sec/min/hour tracker
 MainForm::objectDelay=Object Delay:
 MainForm::showBuffDebuffOverhead=Show Buff/Debuff Overhead

@@ -493,6 +493,7 @@ namespace Assistant
             showFilteredSound.SafeAction(s => { s.Checked = Config.GetBool("ShowFilteredSound"); });
             showPlayingSoundInfo.SafeAction(s => { s.Checked = Config.GetBool("ShowPlayingSoundInfo"); });
             showPlayingMusic.SafeAction(s => { s.Checked = Config.GetBool("ShowMusicInfo"); });
+            playAreaMusic.SafeAction(s => { s.Checked = Config.GetBool("PlayAreaMusic"); });
 
             autoSaveScript.SafeAction(s => { s.Checked = Config.GetBool("AutoSaveScript"); });
             autoSaveScriptPlay.SafeAction(s => { s.Checked = Config.GetBool("AutoSaveScriptPlay"); });
@@ -6382,6 +6383,12 @@ namespace Assistant
         private void showPlayingMusic_CheckedChanged(object sender, EventArgs e)
         {
             Config.SetProperty("ShowMusicInfo", showPlayingMusic.Checked);
+        }
+
+        private void playAreaMusic_CheckedChanged(object sender, EventArgs e)
+        {
+            Config.SetProperty("PlayAreaMusic", playAreaMusic.Checked);
+            AreaMusic.OnOptionChanged();
         }
 
         private void playScript_Click(object sender, EventArgs e)

@@ -1,0 +1,235 @@
+#region license
+// Razor: An Ultima Online Assistant
+// Copyright (c) 2022 Razor Development Community on GitHub <https://github.com/markdwags/Razor>
+// 
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+// 
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+// 
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <http://www.gnu.org/licenses/>.
+#endregion
+
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+
+namespace Assistant.Filters
+{
+    /// <summary>
+    /// Plays the music of the town or dungeon the player is in, for servers that do not (always) do that
+    /// </summary>
+    public static class AreaMusic
+    {
+        // Not a track, makes the client stop the music. OSI sends the same.
+        private const ushort StopTrack = 0x0FFF;
+
+        private static readonly TimeSpan LeaveDelay = TimeSpan.FromSeconds(5);
+        private static readonly TimeSpan LoginDelay = TimeSpan.FromSeconds(2);
+
+        private class Area
+        {
+            public ushort Track;
+            public int[] Maps;
+            public Rectangle Bounds;
+        }
+
+        private static List<Area> _areas;
+
+        private static ushort? _track; // of the area the player is in
+        private static bool _playing; // what is playing now was started here
+        private static bool _loggedIn;
+        private static Timer _leaveTimer;
+        private static Timer _loginTimer;
+
+        private static List<Area> LoadAreas(string path)
+        {
+            List<Area> areas = new List<Area>();
+
+            if (!File.Exists(path))
+                return areas;
+
+            ushort track = 0;
+            int[] maps = null;
+
+            foreach (string text in File.ReadAllLines(path))
+            {
+                string line = text.Trim();
+
+                if (line.Length == 0 || line.StartsWith("#"))
+                    continue;
+
+                try
+                {
+                    if (line.StartsWith("["))
+                    {
+                        maps = null; // skip the area when this line is wrong
+
+                        string[] header = Split(line.Substring(line.IndexOf(']') + 1));
+                        track = ushort.Parse(header[0]);
+                        maps = Array.ConvertAll(header[1].Split(','), int.Parse);
+                    }
+                    else if (maps != null)
+                    {
+                        int[] rect = Array.ConvertAll(Split(line), int.Parse);
+
+                        areas.Add(new Area
+                        {
+                            Track = track,
+                            Maps = maps,
+                            Bounds = new Rectangle(rect[0], rect[1], rect[2], rect[3])
+                        });
+                    }
+                }
+                catch
+                {
+                    // ignored, just don't load that line
+                }
+            }
+
+            return areas;
+        }
+
+        private static string[] Split(string text)
+        {
+            return text.Split(new[] {' ', '\t'}, StringSplitOptions.RemoveEmptyEntries);
+        }
+
+        private static ushort? FindTrack(int x, int y, int map)
+        {
+            if (_areas == null)
+                _areas = LoadAreas(Path.Combine(Config.GetInstallDirectory(), "areamusic.def"));
+
+            Area found = null;
+
+            foreach (Area area in _areas)
+            {
+                if (area.Bounds.Contains(x, y) && Array.IndexOf(area.Maps, map) >= 0 &&
+                    (found == null || Size(area) < Size(found)))
+                    found = area;
+            }
+
+            return found?.Track;
+        }
+
+        private static int Size(Area area)
+        {
+            return area.Bounds.Width * area.Bounds.Height;
+        }
+
+        /// <summary>
+        /// A character is logging in, wait until the client is ready for music
+        /// </summary>
+        public static void OnLoginStart()
+        {
+            _loggedIn = false;
+            _track = null;
+            _playing = false;
+            StopTimer(ref _leaveTimer);
+            StopTimer(ref _loginTimer);
+        }
+
+        public static void OnLoginComplete()
+        {
+            if (_loggedIn || _loginTimer != null)
+                return;
+
+            _loginTimer = Timer.DelayedCallback(LoginDelay, () =>
+            {
+                _loginTimer = null;
+                _loggedIn = true;
+                Update();
+            });
+            _loginTimer.Start();
+        }
+
+        /// <summary>
+        /// The server started or stopped music itself, leave that alone
+        /// </summary>
+        public static void OnServerMusic()
+        {
+            _playing = false;
+        }
+
+        /// <summary>
+        /// The option was switched on or off
+        /// </summary>
+        public static void OnOptionChanged()
+        {
+            if (Config.GetBool("PlayAreaMusic"))
+                Update();
+            else
+                Leave();
+        }
+
+        public static void Update()
+        {
+            if (World.Player != null)
+                Update(World.Player.Map);
+        }
+
+        public static void Update(int map)
+        {
+            if (!_loggedIn || World.Player == null || !Config.GetBool("PlayAreaMusic"))
+                return;
+
+            ushort? track = FindTrack(World.Player.Position.X, World.Player.Position.Y, map);
+
+            if (track == null)
+            {
+                // There are gaps in the areas, and players walk along the edges, so do not stop right away
+                if (_track != null && _leaveTimer == null)
+                {
+                    _leaveTimer = Timer.DelayedCallback(LeaveDelay, Leave);
+                    _leaveTimer.Start();
+                }
+
+                return;
+            }
+
+            StopTimer(ref _leaveTimer);
+
+            if (track == _track)
+                return;
+
+            _track = track;
+            _playing = true;
+            Play(track.Value);
+        }
+
+        private static void Leave()
+        {
+            StopTimer(ref _leaveTimer);
+            _track = null;
+
+            if (_playing && World.Player != null)
+                Client.Instance.SendToClient(new PlayMusic(StopTrack));
+
+            _playing = false;
+        }
+
+        private static void Play(ushort track)
+        {
+            Client.Instance.SendToClient(new PlayMusic(track));
+
+            if (Config.GetBool("ShowMusicInfo"))
+            {
+                World.Player.SendMessage(
+                    $"Playing Area Music: '{SoundMusicManager.GetMusicName(track, out bool loop)}' (id: '{track}' loop: '{loop}')");
+            }
+        }
+
+        private static void StopTimer(ref Timer timer)
+        {
+            timer?.Stop();
+            timer = null;
+        }
+    }
+}

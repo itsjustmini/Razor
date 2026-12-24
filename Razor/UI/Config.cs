@@ -285,6 +285,7 @@ namespace Assistant
             AddProperty("ShowFilteredSound", false);
             AddProperty("ShowPlayingSoundInfo", false);
             AddProperty("ShowMusicInfo", false);
+            AddProperty("PlayAreaMusic", false);
 
             AddProperty("AutoSaveScript", false);
             AddProperty("AutoSaveScriptPlay", false);

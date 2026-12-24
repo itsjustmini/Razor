@@ -1003,6 +1003,8 @@ namespace Assistant
 
         private static void LoginConfirm(PacketReader p, PacketHandlerEventArgs args)
         {
+            AreaMusic.OnLoginStart();
+
             World.Items.Clear();
             World.Mobiles.Clear();
 
@@ -1040,6 +1042,8 @@ namespace Assistant
 
         private static void CompleteLogin(PacketReader p, PacketHandlerEventArgs args)
         {
+            AreaMusic.OnLoginComplete();
+
             // Set the default min light level if they have limits set
             if (World.Player != null)
                 EnforceLightLevels(-1);
@@ -3034,6 +3038,8 @@ namespace Assistant
 
         private static void PlayMusic(Packet p, PacketHandlerEventArgs args)
         {
+            AreaMusic.OnServerMusic();
+
             if (World.Player == null)
                 return;
 
