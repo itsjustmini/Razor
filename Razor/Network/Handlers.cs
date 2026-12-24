@@ -867,8 +867,7 @@ namespace Assistant
             if (i.Layer == Layer.Backpack && isNew && Config.GetBool("AutoSearch") && World.Player != null &&
                 ser == World.Player.Serial)
             {
-                _ignoreGumps.Add(i);
-                PlayerData.DoubleClick(i);
+                SearchBackpack(i);
             }
         }
 
@@ -1053,6 +1052,7 @@ namespace Assistant
             World.Mobiles.Clear();
 
             UseNewStatus = false;
+            m_LoggingIn = Client.IsOSI;
 
             Serial serial = p.ReadUInt32();
 
@@ -1084,8 +1084,39 @@ namespace Assistant
             ScriptManager.OnLogin();
         }
 
+        private static bool m_LoggingIn;
+
+        internal static bool LoggingIn => m_LoggingIn;
+
+        /// <summary>
+        /// Opens the player's backpack to learn what is in it, without showing it.
+        /// </summary>
+        internal static void SearchBackpack(Item pack)
+        {
+            // After logging in, the client asks for the windows that were open last time, like the paperdoll.
+            // The server ignores that when we have just opened something, so let the client go first.
+            if (m_LoggingIn)
+                return;
+
+            _ignoreGumps.Add(pack);
+            PlayerData.DoubleClick(pack);
+        }
+
+        private static void FinishLogin()
+        {
+            if (!m_LoggingIn)
+                return;
+
+            m_LoggingIn = false;
+
+            if (World.Player != null && World.Player.Backpack != null && Config.GetBool("AutoSearch"))
+                SearchBackpack(World.Player.Backpack);
+        }
+
         private static void CompleteLogin(PacketReader p, PacketHandlerEventArgs args)
         {
+            if (m_LoggingIn)
+                Timer.DelayedCallback(TimeSpan.FromSeconds(2), FinishLogin).Start();
             AreaMusic.OnLoginComplete();
 
             // Set the default min light level if they have limits set
@@ -1646,8 +1677,7 @@ namespace Assistant
                 if (item.Layer == Layer.Backpack && isNew && Config.GetBool("AutoSearch") && m == World.Player &&
                     m != null)
                 {
-                    _ignoreGumps.Add(item);
-                    PlayerData.DoubleClick(item);
+                    SearchBackpack(item);
                 }
             }
 
