@@ -1468,8 +1468,6 @@ namespace Assistant
             if (m == null)
                 World.AddMobile(m = new Mobile(serial));
 
-            bool wasHidden = !m.Visible;
-
             m.Body = (ushort) (p.ReadUInt16() + p.ReadSByte());
             m.Hue = p.ReadUInt16();
             int ltHue = Config.GetInt("LTHilight");
@@ -1492,16 +1490,6 @@ namespace Assistant
             {
                 Client.Instance.SetPosition((uint) m.Position.X, (uint) m.Position.Y, (uint) m.Position.Z,
                     (byte) m.Direction);
-
-                if (!wasHidden && !m.Visible)
-                {
-                    if (Config.GetBool("CountStealthSteps"))
-                        StealthSteps.Hide();
-                }
-                else if (wasHidden && m.Visible)
-                {
-                    StealthSteps.Unhide();
-                }
 
                 if (wasPoisoned != m.Poisoned)
                     Client.Instance.RequestTitlebarUpdate();
@@ -1535,8 +1523,6 @@ namespace Assistant
 
             Point3D position = new Point3D(p.ReadUInt16(), p.ReadUInt16(), p.ReadSByte());
 
-            bool wasHidden = !m.Visible;
-
             int ltHue = Config.GetInt("LTHilight");
             bool isLT;
             if (ltHue != 0)
@@ -1562,16 +1548,6 @@ namespace Assistant
 
             if (m == World.Player)
             {
-                if (!wasHidden && !m.Visible)
-                {
-                    if (Config.GetBool("CountStealthSteps"))
-                        StealthSteps.Hide();
-                }
-                else if (wasHidden && m.Visible)
-                {
-                    StealthSteps.Unhide();
-                }
-
                 if (wasPoisoned != m.Poisoned || (oldNoto != m.Notoriety && Config.GetBool("ShowNotoHue")))
                     Client.Instance.RequestTitlebarUpdate();
             }
@@ -1997,7 +1973,11 @@ namespace Assistant
             {
                 type = MessageType.Spell;
             }
-            
+
+            // "You begin to move quietly." The server also does this by itself once the steps run out
+            if (num == 502730 && World.Player != null && !World.Player.Visible)
+                StealthSteps.Hide();
+
             try
             {
                 string text = Language.ClilocFormat(num, ext_str);
