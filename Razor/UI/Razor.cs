@@ -541,7 +541,7 @@ namespace Assistant
             cooldownWidth.SafeAction(s => { s.Text = Config.GetInt("CooldownWidth").ToString(); });
             cooldownHeight.SafeAction(s => { s.Text = Config.GetInt("CooldownHeight").ToString(); });
 
-            Engine.MainWindow.Size = new Size(Config.GetInt("WindowSizeX"), Config.GetInt("WindowSizeY"));
+            Engine.MainWindow.Size = FromSavedSize(Config.GetInt("WindowSizeX"), Config.GetInt("WindowSizeY"));
 
             // Disable SmartCPU in case it was enabled before the feature was removed
             Client.Instance.SetSmartCPU(false);
@@ -2212,8 +2212,9 @@ namespace Assistant
                 s.EndUpdate();
             });
 
-            Config.SetProperty("WindowSizeX", Engine.MainWindow.Size.Width);
-            Config.SetProperty("WindowSizeY", Engine.MainWindow.Size.Height);
+            Size size = ToSavedSize(Engine.MainWindow.Size);
+            Config.SetProperty("WindowSizeX", size.Width);
+            Config.SetProperty("WindowSizeY", size.Height);
         }
 
         private bool IsNear(int a, int b)
@@ -4318,20 +4319,21 @@ namespace Assistant
                 {
                     try
                     {
-                        int y_off = (locked.Size.Height - 16) / 2;
+                        int boxSize = LogicalToDeviceUnits(16);
+                        int y_off = (locked.Size.Height - boxSize) / 2;
                         int x_off = 0;
                         System.Resources.ResourceManager resources =
                             new System.Resources.ResourceManager(typeof(MainForm));
                         PictureBox newLockBox = new PictureBox();
 
                         if (locked is TextBox)
-                            x_off += 5;
+                            x_off += LogicalToDeviceUnits(5);
                         else if (!(locked is CheckBox || locked is RadioButton))
-                            x_off = (locked.Size.Width - 16) / 2;
+                            x_off = (locked.Size.Width - boxSize) / 2;
 
                         newLockBox.Cursor = System.Windows.Forms.Cursors.Help;
                         //newLockBox.Image = ((System.Drawing.Image)(resources.GetObject("lockBox.Image")));
-                        newLockBox.Size = new System.Drawing.Size(16, 16);
+                        newLockBox.Size = new System.Drawing.Size(boxSize, boxSize);
                         newLockBox.SizeMode = System.Windows.Forms.PictureBoxSizeMode.AutoSize;
                         newLockBox.Click += new System.EventHandler(this.lockBox_Click);
 

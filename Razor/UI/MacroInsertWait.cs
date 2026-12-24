@@ -25,7 +25,7 @@ namespace Assistant
     /// <summary>
     /// Summary description for MacroInsertWait.
     /// </summary>
-    public class MacroInsertWait : System.Windows.Forms.Form
+    public class MacroInsertWait : Assistant.UI.ScaledForm
     {
         private Macro m_Macro;
         private int m_Idx;
@@ -231,7 +231,8 @@ namespace Assistant
             // MacroInsertWait
             // 
             this.AcceptButton = this.insert;
-            this.AutoScaleBaseSize = new System.Drawing.Size(6, 16);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             this.CancelButton = this.cancel;
             this.ClientSize = new System.Drawing.Size(267, 192);
             this.ControlBox = false;

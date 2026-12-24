@@ -25,7 +25,7 @@ using System.Windows.Forms;
 
 namespace Assistant
 {
-    public class WelcomeForm : System.Windows.Forms.Form
+    public class WelcomeForm : Assistant.UI.ScaledForm
     {
         private System.Windows.Forms.Label label1;
         private System.Windows.Forms.CheckBox patchEncy;
@@ -395,7 +395,8 @@ namespace Assistant
             // WelcomeForm
             // 
             this.AcceptButton = this.okay;
-            this.AutoScaleBaseSize = new System.Drawing.Size(6, 16);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             this.CancelButton = this.quit;
             this.ClientSize = new System.Drawing.Size(401, 358);
             this.Controls.Add(this.groupBox2);

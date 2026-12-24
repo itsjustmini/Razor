@@ -25,7 +25,7 @@ namespace Assistant
     /// <summary>
     /// Summary description for AddCounter.
     /// </summary>
-    public class AddCounter : System.Windows.Forms.Form
+    public class AddCounter : Assistant.UI.ScaledForm
     {
         private System.Windows.Forms.Label label1;
         private System.Windows.Forms.TextBox name;
@@ -225,7 +225,8 @@ namespace Assistant
             // AddCounter
             // 
             this.AcceptButton = this.Add;
-            this.AutoScaleBaseSize = new System.Drawing.Size(6, 16);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             this.ClientSize = new System.Drawing.Size(308, 133);
             this.ControlBox = false;
             this.Controls.Add(this.dispImg);

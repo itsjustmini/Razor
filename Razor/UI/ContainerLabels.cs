@@ -26,7 +26,7 @@ using Ultima;
 
 namespace Assistant.UI
 {
-    public partial class ContainerLabels : Form
+    public partial class ContainerLabels : Assistant.UI.ScaledForm
     {
         // Used to track new entries in the form's life
         private List<Core.ContainerLabels.ContainerLabel> NewContainerEntries =

@@ -10,6 +10,7 @@ Below is a list of the latest releases notes going back to the first release of 
 
 * You can always find the latest dev preview [here](https://github.com/markdwags/Razor/releases/tag/Razor-dev-preview).
 * Fixed issue with `setvar` not giving you a target cursor if you stopped the script before selecting a target.
+* Razor's windows are now sharp and the right size on every monitor when your monitors use different scaling (OSI client only, Windows 10 1703 or later). If you keep your old `Razor.exe.config`, copy the `System.Windows.Forms.ApplicationConfigurationSection` part from the new one to turn this on.
 
 * Changed `setlasttarget` to require you provide a serial or variable as parameter. See [docs](guide/commands.md#setlasttarget).
 

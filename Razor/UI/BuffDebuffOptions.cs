@@ -25,7 +25,7 @@ using Assistant.Core;
 
 namespace Assistant.UI
 {
-    public partial class BuffDebuffOptions : Form
+    public partial class BuffDebuffOptions : Assistant.UI.ScaledForm
     {
         public BuffDebuffOptions()
         {

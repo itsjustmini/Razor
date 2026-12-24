@@ -21,7 +21,7 @@ using System.Windows.Forms;
 
 namespace Assistant
 {
-    public class SplashScreen : System.Windows.Forms.Form
+    public class SplashScreen : Assistant.UI.ScaledForm
     {
         private static SplashScreen m_Screen;
 
@@ -149,10 +149,11 @@ namespace Assistant
             // 
             // SplashScreen
             // 
-            this.AutoScaleBaseSize = new System.Drawing.Size(5, 13);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             this.BackColor = System.Drawing.Color.White;
             this.BackgroundImage = ((System.Drawing.Image) (resources.GetObject("$this.BackgroundImage")));
-            this.BackgroundImageLayout = System.Windows.Forms.ImageLayout.None;
+            this.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
             this.ClientSize = new System.Drawing.Size(435, 331);
             this.ControlBox = false;
             this.DoubleBuffered = true;

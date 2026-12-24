@@ -21,7 +21,7 @@ using System.Windows.Forms;
 
 namespace Assistant.Boat
 {
-    public partial class BoatWindow : Form
+    public partial class BoatWindow : Assistant.UI.ScaledForm
     {
         private enum Orientation
         {

@@ -27,7 +27,7 @@ namespace Assistant.MapUO
     /// <summary>
     /// Summary description for MapWindow.
     /// </summary>
-    public class MapWindow : System.Windows.Forms.Form
+    public class MapWindow : Assistant.UI.ScaledForm
     {
         public const int WM_NCLBUTTONDOWN = 0xA1;
         public const int HT_CAPTION = 0x2;
@@ -53,7 +53,7 @@ namespace Assistant.MapUO
             this.ContextMenuStrip = new ContextMenuStrip();
             this.ContextMenuStrip.Opening += ContextMenu_Popup;
             this.Location = new Point(Config.GetInt("MapX"), Config.GetInt("MapY"));
-            this.ClientSize = new Size(Config.GetInt("MapW"), Config.GetInt("MapH"));
+            this.ClientSize = FromSavedSize(Config.GetInt("MapW"), Config.GetInt("MapH"));
 
             if (this.Location.X < -10 || this.Location.Y < -10)
                 this.Location = Point.Empty;
@@ -206,7 +206,8 @@ namespace Assistant.MapUO
             //
             // MapWindow
             //
-            this.AutoScaleBaseSize = new System.Drawing.Size(5, 13);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             this.BackColor = System.Drawing.Color.Black;
             this.ClientSize = new System.Drawing.Size(292, 266);
             this.Controls.Add(this.Map);
@@ -378,6 +379,21 @@ namespace Assistant.MapUO
                 this.Map.FullUpdate();
         }
 
+        protected override void OnControlsScaled()
+        {
+            this.Map.Size = this.Size; // like when resizing
+        }
+
+        private void SaveBounds()
+        {
+            Size size = ToSavedSize(this.ClientSize);
+
+            Config.SetProperty("MapX", this.Location.X);
+            Config.SetProperty("MapY", this.Location.Y);
+            Config.SetProperty("MapW", size.Width);
+            Config.SetProperty("MapH", size.Height);
+        }
+
         private void MapWindow_Resize(object sender, System.EventArgs e)
         {
             this.Map.Height = this.Height;
@@ -390,10 +406,7 @@ namespace Assistant.MapUO
 
             this.Refresh();
 
-            Config.SetProperty("MapX", this.Location.X);
-            Config.SetProperty("MapY", this.Location.Y);
-            Config.SetProperty("MapW", this.ClientSize.Width);
-            Config.SetProperty("MapH", this.ClientSize.Height);
+            SaveBounds();
         }
 
         private void MapWindow_MouseDown(object sender, System.Windows.Forms.MouseEventArgs e)
@@ -434,10 +447,7 @@ namespace Assistant.MapUO
 
         private void MapWindow_Move(object sender, System.EventArgs e)
         {
-            Config.SetProperty("MapX", this.Location.X);
-            Config.SetProperty("MapY", this.Location.Y);
-            Config.SetProperty("MapW", this.ClientSize.Width);
-            Config.SetProperty("MapH", this.ClientSize.Height);
+            SaveBounds();
         }
 
         private void MapWindow_Deactivate(object sender, System.EventArgs e)

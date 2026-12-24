@@ -24,7 +24,7 @@ namespace Assistant
     /// <summary>
     /// Summary description for HueEntry.
     /// </summary>
-    public class HueEntry : System.Windows.Forms.Form
+    public class HueEntry : Assistant.UI.ScaledForm
     {
         private System.Windows.Forms.Label label1;
         private System.Windows.Forms.TextBox hueNum;
@@ -155,7 +155,8 @@ namespace Assistant
             // HueEntry
             // 
             this.AcceptButton = this.okay;
-            this.AutoScaleBaseSize = new System.Drawing.Size(6, 16);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             this.CancelButton = this.cancel;
             this.ClientSize = new System.Drawing.Size(177, 154);
             this.ControlBox = false;

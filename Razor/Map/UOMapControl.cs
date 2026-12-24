@@ -65,9 +65,9 @@ namespace Assistant.MapUO
             m_MapButtons = UOMapRuneButton.Load("test.xml");
         }
 
-        private static Font m_BoldFont = new Font("Courier New", 8, FontStyle.Bold);
-        private static Font m_SmallFont = new Font("Arial", 6);
-        private static Font m_RegFont = new Font("Arial", 8);
+        private static Font m_BoldFont = new Font("Courier New", 8 * 96 / 72f, FontStyle.Bold, GraphicsUnit.Pixel);
+        private static Font m_SmallFont = new Font("Arial", 6 * 96 / 72f, GraphicsUnit.Pixel);
+        private static Font m_RegFont = new Font("Arial", 8 * 96 / 72f, GraphicsUnit.Pixel);
 
         public override void Refresh()
         {
@@ -117,6 +117,11 @@ namespace Assistant.MapUO
             return AdjustPoint(center, new PointF((float) (x) + center.X, (float) (y) + center.Y));
         }
 
+        // The map is drawn as it looks at 100% and then scaled for the monitor it is on
+        private float DpiScale => DeviceDpi / 96f;
+        private int MapWidth => (int) Math.Ceiling(this.Width / DpiScale);
+        private int MapHeight => (int) Math.Ceiling(this.Height / DpiScale);
+
         public void FullUpdate()
         {
             if (!Active)
@@ -130,10 +135,10 @@ namespace Assistant.MapUO
             int xMins = 0, yMins = 0;
             bool xEast = false, ySouth = false;
 
-            int w = (this.Width) >> 3;
-            int h = (this.Height) >> 3;
-            int xtrans = this.Width / 2;
-            int ytrans = this.Height / 2;
+            int w = (MapWidth) >> 3;
+            int h = (MapHeight) >> 3;
+            int xtrans = MapWidth / 2;
+            int ytrans = MapHeight / 2;
             Point3D focus = this.FocusMobile.Position;
             Point offset = new Point(focus.X & 7, focus.Y & 7);
             Point mapOrigin = new Point((focus.X >> 3) - (w / 2), (focus.Y >> 3) - (h / 2));
@@ -150,6 +155,7 @@ namespace Assistant.MapUO
             gfx.ScaleTransform(1.5f, 1.5f, MatrixOrder.Append);
             gfx.RotateTransform(45, MatrixOrder.Append);
             gfx.TranslateTransform(xtrans, ytrans, MatrixOrder.Append);
+            gfx.ScaleTransform(DpiScale, DpiScale, MatrixOrder.Append);
 
             Ultima.Map map = Map.GetMap(this.FocusMobile.Map);
             if (map == null)
@@ -162,15 +168,15 @@ namespace Assistant.MapUO
 
             ArrayList regions = new ArrayList();
             ArrayList mButtons = new ArrayList();
-            if (this.Width > this.Height)
+            if (MapWidth > MapHeight)
             {
-                regions = RegionList(focus.X, focus.Y, this.Width);
-                mButtons = ButtonList(focus.X, focus.Y, this.Width);
+                regions = RegionList(focus.X, focus.Y, MapWidth);
+                mButtons = ButtonList(focus.X, focus.Y, MapWidth);
             }
             else
             {
-                regions = RegionList(focus.X, focus.Y, this.Height);
-                mButtons = ButtonList(focus.X, focus.Y, this.Height);
+                regions = RegionList(focus.X, focus.Y, MapHeight);
+                mButtons = ButtonList(focus.X, focus.Y, MapHeight);
             }
 
             foreach (Assistant.MapUO.Region region in regions)
@@ -188,7 +194,7 @@ namespace Assistant.MapUO
             gfx.DrawString("S", m_BoldFont, Brushes.Red, pntPlayer.X - 5, pntPlayer.Y + 25);
 
             gfx.ResetTransform();
-
+            gfx.ScaleTransform(DpiScale, DpiScale);
 
             if (Format(new Point(focus.X, focus.Y), Ultima.Map.Felucca, ref xLong, ref yLat, ref xMins, ref yMins,
                 ref xEast, ref ySouth))
@@ -217,10 +223,10 @@ namespace Assistant.MapUO
 
                     gfx.DrawImageUnscaled(m_Background, 0, 0);
 
-                    int w = (this.Width) >> 3;
-                    int h = (this.Height) >> 3;
-                    int xtrans = this.Width / 2;
-                    int ytrans = this.Height / 2;
+                    int w = (MapWidth) >> 3;
+                    int h = (MapHeight) >> 3;
+                    int xtrans = MapWidth / 2;
+                    int ytrans = MapHeight / 2;
                     Point3D focus = this.FocusMobile.Position;
                     Point offset = new Point(focus.X & 7, focus.Y & 7);
                     Point mapOrigin = new Point((focus.X >> 3) - (w / 2), (focus.Y >> 3) - (h / 2));
@@ -233,6 +239,7 @@ namespace Assistant.MapUO
                     gfx.TranslateTransform(xtrans, ytrans, MatrixOrder.Append);
                     gfx.ScaleTransform(1.0f, 1.0f, MatrixOrder.Append);
                     gfx.ResetTransform();
+                    gfx.ScaleTransform(DpiScale, DpiScale);
 
                     //Point pntTest2 = new Point((3256) - (mapOrigin.X << 3) - offset.X, (326) - (mapOrigin.Y << 3) - offset.Y);
                     //PointF pntTest2F = RotatePoint(new Point(xtrans, ytrans), pntTest2);
@@ -248,12 +255,12 @@ namespace Assistant.MapUO
 
                          if (drawPoint.X < 0)
                               drawPoint.X = 0;
-                         if (drawPoint.X > this.Width)
-                              drawPoint.X = this.Width;
+                         if (drawPoint.X > MapWidth)
+                              drawPoint.X = MapWidth;
                          if (drawPoint.Y < 0)
                               drawPoint.Y = 0;
-                         if (drawPoint.Y > this.Height)
-                              drawPoint.Y = this.Height;
+                         if (drawPoint.Y > MapHeight)
+                              drawPoint.Y = MapHeight;
                          PointF drawPointF = RotatePoint(new Point(xtrans,ytrans),drawPoint);
                          //gfx.FillRectangle(Brushes.Gold, drawPointF.X, drawPointF.Y, 2f, 2f);
                     }*/
@@ -275,12 +282,12 @@ namespace Assistant.MapUO
                             (mob.Position.Y) - (mapOrigin.Y << 3) - offset.Y);
                         if (drawPoint.X < 0)
                             drawPoint.X = 0;
-                        if (drawPoint.X > this.Width)
-                            drawPoint.X = this.Width;
+                        if (drawPoint.X > MapWidth)
+                            drawPoint.X = MapWidth;
                         if (drawPoint.Y < 0)
                             drawPoint.Y = 0;
-                        if (drawPoint.Y > this.Height)
-                            drawPoint.Y = this.Height;
+                        if (drawPoint.Y > MapHeight)
+                            drawPoint.Y = MapHeight;
 
                         PointF drawPointF = RotatePoint(new Point(xtrans, ytrans), drawPoint);
                         gfx.FillRectangle(Brushes.Gold, drawPointF.X, drawPointF.Y, 2f, 2f);
@@ -319,7 +326,7 @@ namespace Assistant.MapUO
         {
             if (Active)
             {
-                Point clickedbox = MousePointToMapPoint(new Point(e.X, e.Y));
+                Point clickedbox = MousePointToMapPoint(new Point((int) (e.X / DpiScale), (int) (e.Y / DpiScale)));
                 UOMapRuneButton button = ButtonCheck(new Rectangle(clickedbox.X - 2, clickedbox.Y - 2, 5, 5));
                 if (button != null)
                     button.OnClick(e);
@@ -329,8 +336,8 @@ namespace Assistant.MapUO
         private Point MousePointToMapPoint(Point p)
         {
             double rad = (Math.PI / 180) * 45;
-            int w = (this.Width) >> 3;
-            int h = (this.Height) >> 3;
+            int w = (MapWidth) >> 3;
+            int h = (MapHeight) >> 3;
             Point3D focus = this.FocusMobile.Position;
 
             Point mapOrigin = new Point((focus.X >> 3) - (w / 2), (focus.Y >> 3) - (h / 2));
@@ -363,7 +370,7 @@ namespace Assistant.MapUO
 
         protected override void Dispose(bool disposing)
         {
-            m_Background.Dispose();
+            m_Background?.Dispose();
             m_Background = null;
             base.Dispose(disposing);
         }

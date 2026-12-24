@@ -25,7 +25,7 @@ namespace Assistant
     /// <summary>
     /// Summary description for NewProfile.
     /// </summary>
-    public class InputDropdown : System.Windows.Forms.Form
+    public class InputDropdown : Assistant.UI.ScaledForm
     {
         private static InputDropdown m_Instance;
 
@@ -184,7 +184,8 @@ namespace Assistant
             // InputDropdown
             // 
             this.AcceptButton = this.ok;
-            this.AutoScaleBaseSize = new System.Drawing.Size(6, 16);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             this.CancelButton = this.cancel;
             this.ClientSize = new System.Drawing.Size(232, 94);
             this.ControlBox = false;

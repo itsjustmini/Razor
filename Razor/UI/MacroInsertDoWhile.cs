@@ -26,7 +26,7 @@ namespace Assistant
     /// <summary>
     /// Summary description for MacroInsertIf.
     /// </summary>
-    public class MacroInsertDoWhile : System.Windows.Forms.Form
+    public class MacroInsertDoWhile : Assistant.UI.ScaledForm
     {
         private Macro m_Macro;
         private int m_Idx;
@@ -215,7 +215,8 @@ namespace Assistant
             // 
             // MacroInsertDoWhile
             // 
-            this.AutoScaleBaseSize = new System.Drawing.Size(6, 16);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             this.ClientSize = new System.Drawing.Size(404, 79);
             this.ControlBox = false;
             this.Controls.Add(this.whileVariables);

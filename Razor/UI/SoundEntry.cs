@@ -27,7 +27,7 @@ namespace Assistant
     /// <summary>
     /// 
     /// </summary>
-    public class SoundEntry : Form
+    public class SoundEntry : Assistant.UI.ScaledForm
     {
         private Button btnOk;
         private Button btnCancel;
@@ -148,7 +148,8 @@ namespace Assistant
             // SoundEntry
             // 
             this.AcceptButton = this.btnOk;
-            this.AutoScaleBaseSize = new System.Drawing.Size(6, 16);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             this.CancelButton = this.btnCancel;
             this.ClientSize = new System.Drawing.Size(174, 142);
             this.ControlBox = false;
