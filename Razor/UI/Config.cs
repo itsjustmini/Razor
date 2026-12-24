@@ -238,6 +238,7 @@ namespace Assistant
             AddProperty("MacroActionDelay", Client.IsOSI);
 
             AddProperty("AutoOpenDoorWhenHidden", false);
+            AddProperty("BlockRunWhenHidden", false);
 
             AddProperty("DisableMacroPlayFinish", false);
 

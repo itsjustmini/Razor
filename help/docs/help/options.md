@@ -153,3 +153,5 @@ For example, in battle if you cast Energy Bolt (a harmful spell) at an enemy and
     - Set your game window to the size you want. Once you have entered the size, it needs to be applied. Open options in-game (ALT+O or use the tab from the paperdoll) and click **Apply**. The game window size will be applied and remembered.
 * **Static magic fields/walls**
     - This option will replace the field spells with static colored tiles. Checking labels will also show the name of the field.
+* **Block running when hidden**
+    - Stops you from taking running steps while you are hidden, so you don't reveal yourself by accident. Walking still works. This only works with the OSI client.
