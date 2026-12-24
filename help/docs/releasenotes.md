@@ -11,6 +11,8 @@ Below is a list of the latest releases notes going back to the first release of 
 * You can always find the latest dev preview [here](https://github.com/markdwags/Razor/releases/tag/Razor-dev-preview).
 * Fixed issue with `setvar` not giving you a target cursor if you stopped the script before selecting a target.
 * Added support for the new SDL based OSI client (`client_beta.exe`, 7.0.119). Overriding the game window size and the old status bar aren't available with it.
+* Added a fixed **OSI** entry to the server list that connects to the servers in the client's own `Login.cfg`.
+* Fixed the first three custom servers in the list being locked, and Save/Remove changing the wrong server.
 * Razor's windows are now sharp and the right size on every monitor when your monitors use different scaling (OSI client only, Windows 10 1703 or later). If you keep your old `Razor.exe.config`, copy the `System.Windows.Forms.ApplicationConfigurationSection` part from the new one to turn this on.
 * Added an option to play the music of the town or dungeon you are in, for servers that don't do that themselves (Filters > Sound & Music, off by default).
 * Added a music filter to turn off specific music (Filters > Sound & Music).

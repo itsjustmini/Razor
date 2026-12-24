@@ -531,6 +531,19 @@ namespace Assistant
             }
         }
 
+        /// <summary>
+        /// Fixed entry, the client connects to the servers in its own Login.cfg
+        /// </summary>
+        private class OSI_SE : ServerEntry
+        {
+            public OSI_SE() : base("OSI", 0)
+            {
+            }
+        }
+
+        // Entries at the top of the list that aren't stored in the config and can't be changed
+        private const int FixedServers = 1;
+
         private class PathElipsis
         {
             private string m_Path;
@@ -617,6 +630,8 @@ namespace Assistant
 
             serverList.BeginUpdate();
             
+            serverList.Items.Add(new OSI_SE());
+
             // Load any custom servers they might have added
             NameValueCollection servers =
                 (NameValueCollection) ConfigurationManager.GetSection("Servers");
@@ -633,15 +648,12 @@ namespace Assistant
             serverList.EndUpdate();
             serverList.Refresh();
 
-            // Set it to the last used one, or just set it to default UOR Prod
-            try
-            {
-                serverList.SelectedIndex = Config.GetAppSetting<int>("LastServerId");
-            }
-            catch
-            {
-                serverList.SelectedIndex = 0;
-            }
+            // Set it to the last used one, or just set it to the first custom server
+            int lastServer = Config.UseLoginCfg ? 0 : Config.GetAppSetting<int>("LastServerId") + FixedServers;
+            if (lastServer < 0 || lastServer >= serverList.Items.Count)
+                lastServer = Math.Min(FixedServers, serverList.Items.Count - 1);
+
+            serverList.SelectedIndex = lastServer;
 
             WindowState = FormWindowState.Normal;
             this.BringToFront();
@@ -713,16 +725,26 @@ namespace Assistant
                 return;
             }
 
-            Custom_SE server = (Custom_SE) serverList.SelectedItem;
+            bool custom = serverList.SelectedIndex >= FixedServers;
 
-            serverName.Enabled = !(serverList.SelectedIndex >= 0 && serverList.SelectedIndex <= 2);
-            serverHost.Enabled = !(serverList.SelectedIndex >= 0 && serverList.SelectedIndex <= 2);
-            serverPort.Enabled = !(serverList.SelectedIndex >= 0 && serverList.SelectedIndex <= 2);
-            removeServer.Enabled = !(serverList.SelectedIndex >= 0 && serverList.SelectedIndex <= 2);
+            serverName.Enabled = custom;
+            serverHost.Enabled = custom;
+            serverPort.Enabled = custom;
+            removeServer.Enabled = custom;
 
-            serverName.Text = server.Name;
-            serverHost.Text = server.RealAddress;
-            serverPort.Text = server.Port.ToString();
+            if (serverList.SelectedItem is Custom_SE server)
+            {
+                serverName.Text = server.Name;
+                serverHost.Text = server.RealAddress;
+                serverPort.Text = server.Port.ToString();
+            }
+            else
+            {
+                serverName.Text = serverList.SelectedItem.ToString();
+                serverHost.Text = "Login.cfg";
+                serverPort.Text = string.Empty;
+            }
+
             saveServer.Enabled = false;
         }
 
@@ -734,7 +756,11 @@ namespace Assistant
 
             if (serverList.SelectedItem != null)
             {
-                if (serverList.SelectedItem is Custom_SE)
+                if (serverList.SelectedItem is OSI_SE)
+                {
+                    Config.SetAppSetting("LastServerId", Config.OSIServerId.ToString());
+                }
+                else if (serverList.SelectedItem is Custom_SE)
                 {
                     int port = ((Custom_SE) serverList.SelectedItem).Port;
 
@@ -757,7 +783,7 @@ namespace Assistant
                 Config.SetAppSetting("LastServer", se.Address);
                 Config.SetAppSetting("LastPort", se.Port.ToString());
 
-                Config.SetAppSetting("LastServerId", serverList.SelectedIndex.ToString());
+                Config.SetAppSetting("LastServerId", (serverList.SelectedIndex - FixedServers).ToString());
             }
 
             SaveData();
@@ -787,7 +813,7 @@ namespace Assistant
             for (int i = 0; i < serverList.Items.Count; i++)
             {
                 ServerEntry se = (ServerEntry) serverList.Items[i];
-                if (se is Custom_SE || se is LoginCFG_SE)
+                if (se is Custom_SE || se is LoginCFG_SE || se is OSI_SE)
                     continue;
 
                 if (se.Address != "")
@@ -924,7 +950,8 @@ namespace Assistant
             {
                 Dictionary<string, string> entries = new Dictionary<string, string>();
 
-                int index = 3;
+                int selected = serverList.SelectedIndex;
+                int index = FixedServers;
                 foreach (KeyValueConfigurationElement server in servers.Settings)
                 {
                     if (serverList.SelectedIndex == index)
@@ -941,7 +968,8 @@ namespace Assistant
 
                 servers.Settings.Clear();
                 serverList.Items.Clear();
-                
+                serverList.Items.Add(new OSI_SE());
+
                 foreach (KeyValuePair<string, string> entry in entries)
                 {
                     servers.Settings.Add(entry.Key, entry.Value);
@@ -953,6 +981,8 @@ namespace Assistant
 
                 config.Save(ConfigurationSaveMode.Modified, true);
                 ConfigurationManager.RefreshSection("Servers");
+
+                serverList.SelectedIndex = selected;
             }
 
             saveServer.Enabled = false;
@@ -985,7 +1015,7 @@ namespace Assistant
 
         private void removeServer_Click(object sender, EventArgs e)
         {
-            if (serverList.SelectedIndex < 0)
+            if (serverList.SelectedIndex < FixedServers)
                 return;
 
             Configuration config = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
@@ -996,7 +1026,7 @@ namespace Assistant
             int index = 0;
             foreach (KeyValueConfigurationElement server in servers.Settings)
             {
-                if (serverList.SelectedIndex != index + 3)
+                if (serverList.SelectedIndex != index + FixedServers)
                 {
                     entries.Add(server.Key, server.Value);
                 }
@@ -1006,7 +1036,8 @@ namespace Assistant
 
             servers.Settings.Clear();
             serverList.Items.Clear();
-            
+            serverList.Items.Add(new OSI_SE());
+
             foreach (KeyValuePair<string, string> entry in entries)
             {
                 servers.Settings.Add(entry.Key, entry.Value);

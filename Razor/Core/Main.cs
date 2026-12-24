@@ -280,7 +280,7 @@ namespace Assistant
             /* Load settings from configuration file */
             Ultima.Files.SetMulPath(Config.GetAppSetting<string>("UODataDir"));
             Client.Instance.ClientEncrypted = Config.GetAppSetting<int>("ClientEncrypted") == 1;
-            Client.Instance.ServerEncrypted = Config.GetAppSetting<int>("ServerEncrypted") == 1;
+            Client.Instance.ServerEncrypted = Config.GetAppSetting<int>("ServerEncrypted") == 1 || Config.UseLoginCfg;
 
             Language.LoadCliLoc();
 
@@ -323,19 +323,27 @@ namespace Assistant
                 return;
             }
 
-            string addr = Config.GetAppSetting<string>("LastServer");
-            int port = Config.GetAppSetting<int>("LastPort");
-
-            IPAddress ip = Resolve(addr);
-            if (ip == IPAddress.None || port == 0)
+            if (Config.UseLoginCfg)
             {
-                MessageBox.Show(SplashScreen.Instance, Language.GetString(LocString.BadServerAddr),
-                    "Bad Server Address", MessageBoxButtons.OK, MessageBoxIcon.Stop);
-                SplashScreen.End();
-                return;
+                // Without an address the client's own connection (from its Login.cfg) isn't redirected
+                Client.Instance.SetConnectionInfo(IPAddress.Any, 0);
             }
+            else
+            {
+                string addr = Config.GetAppSetting<string>("LastServer");
+                int port = Config.GetAppSetting<int>("LastPort");
 
-            Client.Instance.SetConnectionInfo(ip, port);
+                IPAddress ip = Resolve(addr);
+                if (ip == IPAddress.None || port == 0)
+                {
+                    MessageBox.Show(SplashScreen.Instance, Language.GetString(LocString.BadServerAddr),
+                        "Bad Server Address", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                    SplashScreen.End();
+                    return;
+                }
+
+                Client.Instance.SetConnectionInfo(ip, port);
+            }
 
             SplashScreen.Message = LocString.WaitingForClient;
         }

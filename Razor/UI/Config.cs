@@ -1157,6 +1157,16 @@ namespace Assistant
             return GetInstallDirectory("");
         }
 
+        /// <summary>
+        /// Value of LastServerId when the fixed "OSI" server is selected, custom servers start at 0
+        /// </summary>
+        public const int OSIServerId = -1;
+
+        /// <summary>
+        /// True to let the client connect to the servers in its own Login.cfg
+        /// </summary>
+        public static bool UseLoginCfg => GetAppSetting<int>("LastServerId") == OSIServerId;
+
         public static string LastProfileName
         {
             get => GetAppSetting<string>("LastProfile");
