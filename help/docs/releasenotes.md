@@ -14,6 +14,7 @@ Below is a list of the latest releases notes going back to the first release of 
 * Added a fixed **OSI** entry to the server list that connects to the servers in the client's own `Login.cfg`.
 * Fixed the first three custom servers in the list being locked, and Save/Remove changing the wrong server.
 * Fixed OSI client traffic getting stuck on packets over 32 KB or with a length Razor didn't know.
+* Fixed the stealth step count not showing on some servers, and restart it when the server uses Stealth for you.
 * Razor's windows are now sharp and the right size on every monitor when your monitors use different scaling (OSI client only, Windows 10 1703 or later). If you keep your old `Razor.exe.config`, copy the `System.Windows.Forms.ApplicationConfigurationSection` part from the new one to turn this on.
 * Added an option to play the music of the town or dungeon you are in, for servers that don't do that themselves (Filters > Sound & Music, off by default).
 * Added a music filter to turn off specific music (Filters > Sound & Music).

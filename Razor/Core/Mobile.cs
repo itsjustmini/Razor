@@ -514,7 +514,7 @@ namespace Assistant
             return flags;
         }
 
-        public void ProcessPacketFlags(byte flags)
+        public virtual void ProcessPacketFlags(byte flags)
         {
             if (!PacketHandlers.UseNewStatus)
                 m_Poisoned = (flags & 0x04) != 0;

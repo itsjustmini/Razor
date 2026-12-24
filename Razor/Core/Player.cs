@@ -504,6 +504,23 @@ namespace Assistant
             }
         }
 
+        public override void ProcessPacketFlags(byte flags)
+        {
+            bool wasVisible = Visible;
+
+            base.ProcessPacketFlags(flags);
+
+            if (wasVisible && !Visible)
+            {
+                if (Config.GetBool("CountStealthSteps"))
+                    StealthSteps.Hide();
+            }
+            else if (!wasVisible && Visible)
+            {
+                StealthSteps.Unhide();
+            }
+        }
+
         private bool _movingWithBoat;
 
         /// <summary>
