@@ -30,6 +30,32 @@ enum ERROR_TYPE
 	UNKNOWN_ERROR = 99
 };
 
+// Clients with ASLR enabled are usually not loaded at the address in their headers. The process is still suspended
+// at this point, but Windows has already mapped the exe and stored where it is in the PEB.
+static DWORD GetImageBase( HANDLE hProcess, DWORD preferredBase )
+{
+	typedef LONG (NTAPI *QueryProcessFunc)( HANDLE, ULONG, PVOID, ULONG, PULONG );
+
+	struct
+	{
+		LONG ExitStatus;
+		DWORD PebBaseAddress;
+		DWORD Reserved[4];
+	} info;
+	const DWORD ImageBaseOffset = 8; // PEB.ImageBaseAddress
+
+	QueryProcessFunc query = (QueryProcessFunc)GetProcAddress( GetModuleHandle( "ntdll.dll" ), "NtQueryInformationProcess" );
+	if ( !query || query( hProcess, 0 /*ProcessBasicInformation*/, &info, sizeof(info), NULL ) < 0 )
+		return preferredBase;
+
+	DWORD base = 0;
+	SIZE_T Num = 0;
+	if ( !ReadProcessMemory( hProcess, (LPCVOID)(info.PebBaseAddress + ImageBaseOffset), &base, sizeof(base), &Num ) || Num != sizeof(base) || !base )
+		return preferredBase;
+
+	return base;
+}
+
 extern "C" __declspec(dllexport) DWORD __stdcall Load( const char *exe, const char *dll, const char *func, const void *dllData, int dataLen, DWORD *pid )
 {
 	SIZE_T Num;
@@ -63,8 +89,7 @@ extern "C" __declspec(dllexport) DWORD __stdcall Load( const char *exe, const ch
 		return NO_READ_EXE_DATA;
 	}
 
-	Entry = (LPVOID)(ioh.ImageBase + ioh.AddressOfEntryPoint);
-	
+
 	//sprintf( buff, "magic: %X\nlfanew: %X\nimg_base: %X\naoep: %X\nmagic2: %X", idh.e_magic, idh.e_lfanew, ioh.ImageBase, ioh.AddressOfEntryPoint, ioh.Magic );
 	//MessageBox( NULL, buff, "Error", MB_OK );
 
@@ -87,6 +112,8 @@ extern "C" __declspec(dllexport) DWORD __stdcall Load( const char *exe, const ch
 		return NO_RUN_EXE;
 
 	*pid = ProcInfo.dwProcessId;
+
+	Entry = (LPVOID)(GetImageBase( ProcInfo.hProcess, ioh.ImageBase ) + ioh.AddressOfEntryPoint);
 
 	int dllNameLen = (int)strlen(dll)+1;
 	int funcNameLen = (int)strlen(func)+1;

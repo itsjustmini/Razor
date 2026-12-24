@@ -97,6 +97,7 @@ struct SharedMemory
 	unsigned int ServerIP;
 	unsigned short ServerPort;
 	char UOVersion[16];
+	bool PositionScan; // the player's position is read from the client's memory
 };
 
 class PatchInfo
@@ -147,6 +148,7 @@ DLLFUNCTION void CalibratePosition(uint16_t x, uint16_t y, uint16_t z);
 DLLFUNCTION void OnAttach(void *params, int paramsLen);
 DLLFUNCTION void SetServer(unsigned int addr, unsigned short port);
 DLLFUNCTION const char *GetUOVersion();
+DLLFUNCTION int IsPositionScanned();
 
 
 LRESULT CALLBACK UOAWndProc( HWND, UINT, WPARAM, LPARAM );
@@ -232,3 +234,16 @@ key2 ^= 0xA31D527F;
 // E8 C1 E7 1F 0B C7 33 05 memoryloc_2
 #define CRYPT_KEY_STR_MORE_NEW "\xE8\xC1\xE7\x1F\x0B\xC7\x33\x05"
 #define CRYPT_KEY_MORE_NEW_LEN 8
+
+/* SDL client (7.0.119, client_beta.exe)
+.text:0043476E 33 15 C0 9D 2F 02                 xor     edx, LoginKey_1
+.text:00434774 D1 EA                             shr     edx, 1
+.text:00434776 C1 E7 1F                          shl     edi, 31
+.text:00434779 0B D0                             or      edx, eax
+.text:0043477B 33 15 C0 9D 2F 02                 xor     edx, LoginKey_1
+.text:00434781 0B F7                             or      esi, edi
+.text:00434783 33 35 C4 9D 2F 02                 xor     esi, LoginKey_2
+*/
+// D1 EA C1 E7 1F 0B D0 33 15 memoryloc_1
+#define CRYPT_KEY_STR_SDL "\xD1\xEA\xC1\xE7\x1F\x0B\xD0\x33\x15"
+#define CRYPT_KEY_SDL_LEN 9

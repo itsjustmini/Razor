@@ -299,7 +299,10 @@ namespace Assistant
 
             /* Start client */
             SplashScreen.Message = LocString.LoadingClient;
-            string clientPath = Ultima.Files.GetFilePath("client.exe");
+            string clientPath = Config.GetAppSetting<string>("UOClient");
+            if (string.IsNullOrEmpty(clientPath) || !File.Exists(clientPath))
+                clientPath = Ultima.Files.GetFilePath("client.exe");
+
             if (clientPath == null || !File.Exists(clientPath))
             {
                 MessageBox.Show(SplashScreen.Instance,

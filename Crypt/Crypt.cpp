@@ -79,6 +79,8 @@ int HookConnect( SOCKET, const sockaddr *, int );
 int HookCloseSocket( SOCKET );
 int HookSelect( int, fd_set*, fd_set*, fd_set*, const struct timeval * );
 
+void SyncNotoTable();
+
 typedef int (*NetIOFunc)(SOCKET, char *, int, int);
 typedef int (*ConnFunc)(SOCKET, const sockaddr *, int);
 typedef int (*CLSFunc)(SOCKET);
@@ -380,6 +382,10 @@ void *g_ClientMem = nullptr;
 
 static void CheckPosition()
 {
+	if (!pShared->PositionScan) {
+		return;
+	}
+
 	if (g_ClientMem == nullptr) {
 		if (strncmp(pShared->UOVersion, "5.0.8.3", sizeof(pShared->UOVersion)) == 0) {
 			/* On UOR, we know exactly where the position is. */
@@ -445,6 +451,7 @@ static void CheckPosition()
 VOID CALLBACK OnTick(HWND hwnd, UINT Message, UINT TimerId, DWORD dwTime) {
 	/* Scan client memory for position updates */
 	CheckPosition();
+	SyncNotoTable();
 
 	/* Post a message to Razor to indicate a game loop tick.*/
 	PostMessage(hRazorWnd, WM_UONETEVENT, ON_TICK, 0);
@@ -476,6 +483,11 @@ DLLFUNCTION void OnAttach( void *params, int paramsLen )
 		return;
 
 		CopyFailed = false;
+
+		// The fixed addresses CheckPosition uses mean nothing in a client that can be loaded anywhere.
+		// Razor follows the walk packets instead.
+		pShared->PositionScan = !MemFinder::IsRelocatable();
+
 		mf.AddEntry("UoClientApp", 12, 0x00500000);
 		mf.AddEntry("report\0", 8, 0x00500000);
 		mf.AddEntry("Another copy of ", 16, 0x00500000);
@@ -492,6 +504,7 @@ DLLFUNCTION void OnAttach( void *params, int paramsLen )
 		mf.AddEntry(CRYPT_KEY_STR_3D, CRYPT_KEY_3D_LEN);
 		mf.AddEntry(CRYPT_KEY_STR_NEW, CRYPT_KEY_NEW_LEN);
 		mf.AddEntry(CRYPT_KEY_STR_MORE_NEW, CRYPT_KEY_MORE_NEW_LEN);
+		mf.AddEntry(CRYPT_KEY_STR_SDL, CRYPT_KEY_SDL_LEN);
 		mf.AddEntry("UO Version %s", 12);
 		mf.AddEntry("Multiple Instances Running", 26, 0x00500000);
 
@@ -585,7 +598,14 @@ DLLFUNCTION void OnAttach( void *params, int paramsLen )
 
 			if (!addr)
 			{
+				int keyLen = CRYPT_KEY_MORE_NEW_LEN;
 				addr = mf.GetAddress(CRYPT_KEY_STR_MORE_NEW, CRYPT_KEY_MORE_NEW_LEN);
+				if (!addr)
+				{
+					keyLen = CRYPT_KEY_SDL_LEN;
+					addr = mf.GetAddress(CRYPT_KEY_STR_SDL, CRYPT_KEY_SDL_LEN);
+				}
+
 				if (!addr)
 				{
 					addr = mf.GetAddress(CRYPT_KEY_STR_3D, CRYPT_KEY_3D_LEN);
@@ -601,7 +621,7 @@ DLLFUNCTION void OnAttach( void *params, int paramsLen )
 				}
 				else
 				{
-					addr += CRYPT_KEY_MORE_NEW_LEN;
+					addr += keyLen;
 
 					const DWORD *pKey1 = *((DWORD**)addr);
 					const DWORD *pKey2 = pKey1 + 1;
@@ -637,6 +657,8 @@ DLLFUNCTION void OnAttach( void *params, int paramsLen )
 			VirtualProtect((void*)addr, 12, oldProt, &oldProt);
 		}
 
+		const DWORD searchEnd = MemFinder::FromPreferred(0x00600000);
+
 		addr = mf.GetAddress("Another copy of ", 16);
 		if (addr)
 		{
@@ -645,16 +667,16 @@ DLLFUNCTION void OnAttach( void *params, int paramsLen )
 			buff[0] = 0x68; // push
 			*((DWORD*)(&buff[1])) = addr;
 
-			addr = 0x00400000;
+			addr = 0;
 			do {
-				addr = MemFinder::Find(buff, 5, addr, 0x00600000);
+				addr = MemFinder::Find(buff, 5, addr, searchEnd);
 				if (addr)
 				{
 					if ((*((unsigned char*)(addr - 5))) == 0x74) // jz?
 						MemoryPatch(addr - 5, 0xEB, 1); // change to jmp
 					addr += 5; // skip ahead to find the next instance
 				}
-			} while (addr > 0 && addr < 0x00600000);
+			} while (addr > 0 && addr < searchEnd);
 		}
 
 		addr = mf.GetAddress("Multiple Instances Running", 26);
@@ -665,9 +687,9 @@ DLLFUNCTION void OnAttach( void *params, int paramsLen )
 			buff[0] = 0x68; // push
 			*((DWORD*)(&buff[1])) = addr;
 
-			addr = 0x00400000;
+			addr = 0;
 			do {
-				addr = MemFinder::Find(buff, 5, addr, 0x00600000);
+				addr = MemFinder::Find(buff, 5, addr, searchEnd);
 				if (addr)
 				{
 					char in = (*((unsigned char*)(addr - 4)));
@@ -676,7 +698,7 @@ DLLFUNCTION void OnAttach( void *params, int paramsLen )
 					}
 					addr += 5; // skip ahead to find the next instance
 				}
-			} while (addr > 0 && addr < 0x00600000);
+			} while (addr > 0 && addr < searchEnd);
 		}
 
 		addr = mf.GetAddress("report\0", 8);
@@ -713,10 +735,20 @@ DLLFUNCTION void OnAttach( void *params, int paramsLen )
 		addr = mf.GetAddress("Electronic Arts Inc.", 20);
 		if (addr)
 		{
-			addr -= 7;
-			VirtualProtect((void*)addr, 52, PAGE_EXECUTE_READWRITE, &oldProt);
-			strncpy((char*)addr, "[Powered by Razor - The cutting edge UO Assistant]\0", 52);
-			VirtualProtect((void*)addr, 52, oldProt, &oldProt);
+			// Replace the whole copyright line. How much comes before the name depends on the client, and there
+			// can be other data right behind the string, so stay within it (and its padding).
+			char *line = (char*)addr;
+			for (int i = 0; i < 16 && line[-1] != 0; i++)
+				line--;
+
+			int size = (int)strlen(line) + 1;
+			while (((DWORD)(line + size) & 3) != 0 && line[size] == 0)
+				size++;
+
+			VirtualProtect(line, size, PAGE_EXECUTE_READWRITE, &oldProt);
+			memset(line, 0, size);
+			strncpy(line, "[Powered by Razor - The cutting edge UO Assistant]", size - 1);
+			VirtualProtect(line, size, oldProt, &oldProt);
 		}
 
 		NativeGetUOVersion = NULL;
@@ -762,6 +794,11 @@ DLLFUNCTION const char *GetUOVersion()
 		return pShared->UOVersion;
 	else
 		return "";
+}
+
+DLLFUNCTION int IsPositionScanned()
+{
+	return pShared && pShared->PositionScan ? 1 : 0;
 }
 
 bool CreateSharedMemory()
@@ -1551,18 +1588,69 @@ bool FindFunction( const char *Dll, const char *FuncName, int Ordinal, unsigned 
 #define NOTO_HUE_STR "\0\0\0\0\x59\0\0\0\x3F\0\0\0\xb2\x03\0\0"
 #define NOTO_HUE_LEN 16
 
+// The client's table has 8 hues (0-7) but it accepts notoriety 8 too, which Razor uses for the last target hue.
+#define NOTO_HUE_COUNT 8
+
 DWORD NotoLoc = 0;
+int NotoTable[NOTO_HUE_COUNT + 1] = {};
+bool NotoRedirected = false;
+
+/* The SDL client keeps a variable it needs right behind the table, so we can't store a hue there. Make it use
+our own table, which has room for one more.
+
+83 FA 08                cmp     edx, 8
+0F 4E C2                cmovle  eax, edx
+8B 04 85 20 70 A4 00    mov     eax, NotoHues[eax*4]     ; or another register */
+#define NOTO_READ_STR "\x83\xFA\x08\x0F\x4E\xC2\x8B"
+#define NOTO_READ_LEN 7
+
+bool RedirectNotoTable()
+{
+	bool found = false;
+	DWORD addr = 0;
+
+	while ( ( addr = MemFinder::Find( NOTO_READ_STR, NOTO_READ_LEN, addr ) ) != 0 )
+	{
+		const BYTE *operand = (const BYTE*)( addr + NOTO_READ_LEN );
+
+		if ( ( operand[0] & 0xC7 ) == 0x04 && operand[1] == 0x85 && *((DWORD*)&operand[2]) == NotoLoc )
+		{
+			if ( !found )
+				memcpy( NotoTable, (const void*)NotoLoc, NOTO_HUE_COUNT * sizeof(int) );
+
+			MemoryPatch( (unsigned long)&operand[2], (unsigned long)NotoTable );
+			found = true;
+		}
+
+		addr += NOTO_READ_LEN;
+	}
+
+	return found;
+}
+
+// The player can change the hues in the client's options, which still updates the original table
+void SyncNotoTable()
+{
+	if ( NotoRedirected )
+		memcpy( NotoTable, (const void*)NotoLoc, NOTO_HUE_COUNT * sizeof(int) );
+}
+
 void SetCustomNotoHue( int hue )
 {
 	if ( !NotoLoc )
 	{
 		NotoLoc = MemFinder::Find( NOTO_HUE_STR, NOTO_HUE_LEN );
-		if ( !NotoLoc )
+		if ( NotoLoc )
+			NotoRedirected = RedirectNotoTable();
+
+		if ( !NotoLoc || ( !NotoRedirected && MemFinder::IsRelocatable() ) )
 			NotoLoc = 0xFFFFFFFF;
 	}
 
-	if ( NotoLoc != 0xFFFFFFFF )
-		*((int*)(NotoLoc + 8*4)) = hue;
+	if ( NotoRedirected )
+		NotoTable[NOTO_HUE_COUNT] = hue;
+	else if ( NotoLoc != 0xFFFFFFFF )
+		*((int*)(NotoLoc + NOTO_HUE_COUNT*4)) = hue;
 }
 
 bool PatchMemory( void )
@@ -1591,7 +1679,8 @@ void MemoryPatch( unsigned long Address, int value, int numBytes )
 void MemoryPatch( unsigned long Address, const void *value, int length )
 {
 	DWORD OldProtect;
-	if ( !VirtualProtect( (void *)Address, length, PAGE_READWRITE, &OldProtect ) )
+	// keep it executable, other threads could be running code in the same page
+	if ( !VirtualProtect( (void *)Address, length, PAGE_EXECUTE_READWRITE, &OldProtect ) )
 		return;
 
 	memcpy( (void *)Address, value, length );

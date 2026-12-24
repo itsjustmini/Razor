@@ -7,7 +7,17 @@ using std::vector;
 class MemFinder
 {
 public:
-	static DWORD Find( const void *data, int length, DWORD hint = 0x00400000, DWORD addressMax = 0x01000000 );
+	// The base address all clients are linked at. Newer clients support ASLR, so they are rarely loaded there.
+	static const DWORD PREFERRED_BASE = 0x00400000;
+
+	// Converts an address in a client loaded at PREFERRED_BASE to where it really is in this process
+	static DWORD FromPreferred( DWORD address );
+
+	// True if the client supports ASLR (the SDL based clients, 7.0.119 and up)
+	static bool IsRelocatable();
+
+	// hint and addressMax are real addresses, the hints for AddEntry are relative to PREFERRED_BASE
+	static DWORD Find( const void *data, int length, DWORD hint = 0, DWORD addressMax = 0xFFFFFFFF );
 
 	MemFinder();
 	~MemFinder();
@@ -33,5 +43,4 @@ private:
 
 	vector<Entry> _Entries;
 	bool _Executed;
-	DWORD _StartPos;
 };
