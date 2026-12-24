@@ -595,7 +595,7 @@ namespace Assistant
                 item.Contains.Clear();
             }
 
-            if (Config.GetBool("AutoSearch") && Backpack != null)
+            if (Config.GetBool("AutoSearch") && Backpack != null && !PacketHandlers.LoggingIn)
                 PlayerData.DoubleClick(Backpack);
 
             UOAssist.PostMapChange(cur);
