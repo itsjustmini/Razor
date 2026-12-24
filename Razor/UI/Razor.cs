@@ -452,6 +452,8 @@ namespace Assistant
 
             autoOpenDoorWhenHidden.SafeAction(s => { s.Checked = Config.GetBool("AutoOpenDoorWhenHidden"); });
 
+            blockRunWhenHidden.SafeAction(s => { s.Checked = Config.GetBool("BlockRunWhenHidden"); });
+
             disableMacroPlayFinish.SafeAction(s => { s.Checked = Config.GetBool("DisableMacroPlayFinish"); });
 
 
@@ -5687,6 +5689,12 @@ namespace Assistant
                 s.Checked = false;
             });
 
+            blockRunWhenHidden.SafeAction(s =>
+            {
+                s.Enabled = false;
+                s.Checked = false;
+            });
+
             showNotoHue.SafeAction(s =>
             {
                 s.Enabled = false;
@@ -5728,6 +5736,11 @@ namespace Assistant
         private void autoDoorWhenHidden_CheckedChanged(object sender, EventArgs e)
         {
             Config.SetProperty("AutoOpenDoorWhenHidden", autoOpenDoorWhenHidden.Checked);
+        }
+
+        private void blockRunWhenHidden_CheckedChanged(object sender, EventArgs e)
+        {
+            Config.SetProperty("BlockRunWhenHidden", blockRunWhenHidden.Checked);
         }
 
         private void disableMacroPlayFinish_CheckedChanged(object sender, EventArgs e)

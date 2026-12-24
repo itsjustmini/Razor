@@ -267,6 +267,7 @@ namespace Assistant
         private CheckBox captureMibs;
         private CheckBox macroActionDelay;
         private CheckBox autoOpenDoorWhenHidden;
+        private CheckBox blockRunWhenHidden;
         private CheckBox disableMacroPlayFinish;
         private TabPage subBandageTimerTab;
         private CheckBox onlyShowBandageTimerSeconds;
@@ -449,6 +450,7 @@ namespace Assistant
             this.buyAgentIgnoreGold = new System.Windows.Forms.CheckBox();
             this.reequipHandsPotion = new System.Windows.Forms.CheckBox();
             this.autoOpenDoorWhenHidden = new System.Windows.Forms.CheckBox();
+            this.blockRunWhenHidden = new System.Windows.Forms.CheckBox();
             this.lblStealthFormat = new System.Windows.Forms.Label();
             this.stealthStepsFormat = new System.Windows.Forms.TextBox();
             this.rememberPwds = new System.Windows.Forms.CheckBox();
@@ -1812,6 +1814,7 @@ namespace Assistant
             this.subOptionsMiscTab.Controls.Add(this.buyAgentIgnoreGold);
             this.subOptionsMiscTab.Controls.Add(this.reequipHandsPotion);
             this.subOptionsMiscTab.Controls.Add(this.autoOpenDoorWhenHidden);
+            this.subOptionsMiscTab.Controls.Add(this.blockRunWhenHidden);
             this.subOptionsMiscTab.Controls.Add(this.lblStealthFormat);
             this.subOptionsMiscTab.Controls.Add(this.stealthStepsFormat);
             this.subOptionsMiscTab.Controls.Add(this.rememberPwds);
@@ -1879,6 +1882,17 @@ namespace Assistant
             this.autoOpenDoorWhenHidden.TabIndex = 124;
             this.autoOpenDoorWhenHidden.Text = "When hidden";
             this.autoOpenDoorWhenHidden.CheckedChanged += new System.EventHandler(this.autoDoorWhenHidden_CheckedChanged);
+            // 
+            // blockRunWhenHidden
+            // 
+            this.blockRunWhenHidden.AutoSize = true;
+            this.blockRunWhenHidden.Location = new System.Drawing.Point(260, 269);
+            this.blockRunWhenHidden.Name = "blockRunWhenHidden";
+            this.blockRunWhenHidden.Size = new System.Drawing.Size(185, 19);
+            this.blockRunWhenHidden.TabIndex = 127;
+            this.blockRunWhenHidden.Text = "Block running when hidden";
+            this.blockRunWhenHidden.UseVisualStyleBackColor = true;
+            this.blockRunWhenHidden.CheckedChanged += new System.EventHandler(this.blockRunWhenHidden_CheckedChanged);
             // 
             // lblStealthFormat
             // 

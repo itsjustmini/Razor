@@ -1171,6 +1171,18 @@ namespace Assistant
         }
     }
 
+    public sealed class MovementReject : Packet
+    {
+        public MovementReject(byte seq, Point3D pos, Direction dir) : base(0x21, 8)
+        {
+            Write((byte) seq);
+            Write((ushort) pos.X);
+            Write((ushort) pos.Y);
+            Write((byte) dir);
+            Write((sbyte) pos.Z);
+        }
+    }
+
     public sealed class ForceWalk : Packet
     {
         public ForceWalk(Direction d) : base(0x97, 2)

@@ -643,11 +643,41 @@ namespace Assistant
                 args.Block = DragDropManager.Drop(i, dser, newPos);
         }
 
+        private static bool m_RunBlocked;
+
+        private static bool BlockRunWhenHidden(Direction dir, byte seq)
+        {
+            // ClassicUO moves the player by itself, so only do this for the OSI client
+            if (!Client.IsOSI || (dir & Direction.Running) == 0 || World.Player.Visible || World.Player.IsGhost ||
+                !Config.GetBool("BlockRunWhenHidden"))
+            {
+                m_RunBlocked = false;
+                return false;
+            }
+
+            // The client has already started the step, put it back
+            Client.Instance.SendToClient(new MovementReject(seq, World.Player.Position,
+                World.Player.Direction & Direction.Mask));
+
+            // A rejected client starts counting its steps from 0 again, have the server do the same
+            if (!m_RunBlocked)
+                Client.Instance.SendToServer(new ResyncReq());
+
+            m_RunBlocked = true;
+            return true;
+        }
+
         private static void MovementRequest(Packet p, PacketHandlerEventArgs args)
         {
             if (World.Player != null)
             {
                 Direction dir = (Direction) p.ReadByte();
+
+                if (BlockRunWhenHidden(dir, p.ReadByte()))
+                {
+                    args.Block = true;
+                    return;
+                }
 
                 World.Player.Direction = (dir & Direction.Mask);
                 Client.Instance.OnWalkRequest(dir);
