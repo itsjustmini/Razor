@@ -20,7 +20,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
-using Assistant;
 
 namespace Ultima
 {
@@ -34,8 +33,6 @@ namespace Ultima
 
         private Dictionary<int, string> m_StringTable;
         private Dictionary<int, StringEntry> m_EntryTable;
-
-        private static byte[] m_Buffer = new byte[1024];
 
         /// <summary>
         /// Initialize <see cref="StringList"/> of Language
@@ -59,59 +56,10 @@ namespace Ultima
             LoadEntry(path);
         }
 
-        private void LoadEntry(string path)
-        {
-            if (Engine.ClientVersion.Major >= 7 && Engine.ClientVersion.Build >= 105)
-            {
-                LoadNewEntryFormat(path);
-            }
-            else
-            {
-                LoadOldEntryFormat(path);
-            }
-        }
-
-        private void LoadOldEntryFormat(string path)
-        {
-            if (path == null)
-            {
-                Entries = new List<StringEntry>(0);
-                return;
-            }
-
-            Entries = new List<StringEntry>();
-            m_StringTable = new Dictionary<int, string>();
-            m_EntryTable = new Dictionary<int, StringEntry>();
-
-            using (BinaryReader bin =
-                new BinaryReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)))
-            {
-                m_Header1 = bin.ReadInt32();
-                m_Header2 = bin.ReadInt16();
-
-                while (bin.BaseStream.Length != bin.BaseStream.Position)
-                {
-                    int number = bin.ReadInt32();
-                    byte flag = bin.ReadByte();
-                    int length = bin.ReadInt16();
-
-                    if (length > m_Buffer.Length)
-                        m_Buffer = new byte[(length + 1023) & ~1023];
-
-                    bin.Read(m_Buffer, 0, length);
-                    string text = Encoding.UTF8.GetString(m_Buffer, 0, length);
-
-                    StringEntry se = new StringEntry(number, text, flag);
-                    Entries.Add(se);
-
-                    m_StringTable[number] = text;
-                    m_EntryTable[number] = se;
-                }
-            }
-        }
-        
         // Based on the implementation from Karasho @ ClassicUO
-        private void LoadNewEntryFormat(string path)
+        // Clients since 7.0.105 come with compressed files. Look at the file itself to tell which one it is, the
+        // client version isn't known yet when the OSI client still has to be started.
+        private void LoadEntry(string path)
         {
             if (path == null)
             {
@@ -131,7 +79,7 @@ namespace Ultima
                 while ((bytesRead = fileStream.Read(buf, totalRead, Math.Min(4096, buf.Length - totalRead))) > 0)
                     totalRead += bytesRead;
 
-                var output = buf[3] == 0x8E ? BwtDecompress.Decompress(buf) : buf;
+                var output = buf.Length > 3 && buf[3] == 0x8E ? BwtDecompress.Decompress(buf) : buf;
 
                 var reader = new StackDataReader(output);
                 m_Header1 = reader.ReadInt32LE();
@@ -141,7 +89,7 @@ namespace Ultima
                 {
                     var number = reader.ReadInt32LE();
                     var flag = reader.ReadUInt8();
-                    var length = reader.ReadInt16LE();
+                    var length = reader.ReadUInt16LE();
                     var text = string.Intern(reader.ReadUTF8(length));
 
                     m_StringTable[number] = text;
