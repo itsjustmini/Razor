@@ -301,6 +301,8 @@ namespace Assistant
         private CheckBox showPlayingSoundInfo;
         private CheckBox showPlayingMusic;
         private CheckBox playAreaMusic;
+        private CheckBox musicFilterEnabled;
+        private CheckedListBox musicFilterList;
         private CheckBox playInClient;
         private Button playMusic;
         private ComboBox playableMusicList;
@@ -651,6 +653,8 @@ namespace Assistant
             this.playMusic = new System.Windows.Forms.Button();
             this.showPlayingMusic = new System.Windows.Forms.CheckBox();
             this.playAreaMusic = new System.Windows.Forms.CheckBox();
+            this.musicFilterEnabled = new System.Windows.Forms.CheckBox();
+            this.musicFilterList = new System.Windows.Forms.CheckedListBox();
             this.showPlayingSoundInfo = new System.Windows.Forms.CheckBox();
             this.showFilteredSound = new System.Windows.Forms.CheckBox();
             this.playInClient = new System.Windows.Forms.CheckBox();
@@ -4072,6 +4076,8 @@ namespace Assistant
             this.subFilterSoundMusic.Controls.Add(this.playMusic);
             this.subFilterSoundMusic.Controls.Add(this.showPlayingMusic);
             this.subFilterSoundMusic.Controls.Add(this.playAreaMusic);
+            this.subFilterSoundMusic.Controls.Add(this.musicFilterEnabled);
+            this.subFilterSoundMusic.Controls.Add(this.musicFilterList);
             this.subFilterSoundMusic.Controls.Add(this.showPlayingSoundInfo);
             this.subFilterSoundMusic.Controls.Add(this.showFilteredSound);
             this.subFilterSoundMusic.Controls.Add(this.playInClient);
@@ -4106,7 +4112,7 @@ namespace Assistant
             // showPlayingMusic
             // 
             this.showPlayingMusic.AutoSize = true;
-            this.showPlayingMusic.Location = new System.Drawing.Point(215, 215);
+            this.showPlayingMusic.Location = new System.Drawing.Point(215, 232);
             this.showPlayingMusic.Name = "showPlayingMusic";
             this.showPlayingMusic.Size = new System.Drawing.Size(156, 19);
             this.showPlayingMusic.TabIndex = 6;
@@ -4114,10 +4120,30 @@ namespace Assistant
             this.showPlayingMusic.UseVisualStyleBackColor = true;
             this.showPlayingMusic.CheckedChanged += new System.EventHandler(this.showPlayingMusic_CheckedChanged);
             // 
+            // musicFilterEnabled
+            // 
+            this.musicFilterEnabled.AutoSize = true;
+            this.musicFilterEnabled.Location = new System.Drawing.Point(215, 209);
+            this.musicFilterEnabled.Name = "musicFilterEnabled";
+            this.musicFilterEnabled.Size = new System.Drawing.Size(125, 19);
+            this.musicFilterEnabled.TabIndex = 10;
+            this.musicFilterEnabled.Text = "Enable Music Filter";
+            this.musicFilterEnabled.UseVisualStyleBackColor = true;
+            this.musicFilterEnabled.CheckedChanged += new System.EventHandler(this.musicFilterEnabled_CheckedChanged);
+            // 
+            // musicFilterList
+            // 
+            this.musicFilterList.FormattingEnabled = true;
+            this.musicFilterList.Location = new System.Drawing.Point(8, 151);
+            this.musicFilterList.Name = "musicFilterList";
+            this.musicFilterList.Size = new System.Drawing.Size(201, 112);
+            this.musicFilterList.TabIndex = 11;
+            this.musicFilterList.ItemCheck += new System.Windows.Forms.ItemCheckEventHandler(this.musicFilterList_ItemCheck);
+            // 
             // playAreaMusic
             // 
             this.playAreaMusic.AutoSize = true;
-            this.playAreaMusic.Location = new System.Drawing.Point(215, 240);
+            this.playAreaMusic.Location = new System.Drawing.Point(215, 255);
             this.playAreaMusic.Name = "playAreaMusic";
             this.playAreaMusic.Size = new System.Drawing.Size(215, 19);
             this.playAreaMusic.TabIndex = 9;

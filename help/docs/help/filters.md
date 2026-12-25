@@ -58,6 +58,8 @@ Mobiles on this list will be ignored completely by Razor.
     - If a sound plays, show the name in system messages.
 * Play Music In Client
     - Plays the specific song in the client if logged in.
+* Enable Music Filter
+    - When checked, music that is checked in the list will not play when the server starts it or when it is the music of a town or dungeon. **Play Music In Client** and scripts can still play it.
 * Show playing music info
     - If the server plays music, show the name in system messages.
 * Play music for towns and dungeons

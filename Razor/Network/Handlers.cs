@@ -3040,6 +3040,20 @@ namespace Assistant
         {
             ushort musicId = p.ReadUInt16();
 
+            if (SoundMusicManager.IsFilteredMusic(musicId))
+            {
+                args.Block = true;
+                AreaMusic.StopServerMusic();
+
+                if (World.Player != null && Config.GetBool("ShowMusicInfo"))
+                {
+                    World.Player.SendMessage(MsgLevel.Warning,
+                        $"Blocked Music: '{SoundMusicManager.GetMusicName(musicId, out bool _)}' (id: '{musicId}')");
+                }
+
+                return;
+            }
+
             if (AreaMusic.OnServerMusic(musicId))
             {
                 args.Block = true;

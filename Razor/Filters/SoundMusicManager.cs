@@ -30,14 +30,18 @@ namespace Assistant.Filters
     {
         private static CheckedListBox _soundFilterList;
         private static ComboBox _playableMusicList;
+        private static CheckedListBox _musicFilterList;
 
         private static List<Sound> SoundFilters = new List<Sound>();
         private static List<Sound> SoundList = new List<Sound>();
 
         private static List<Music> MusicList = new List<Music>();
+        private static HashSet<int> MusicFilters = new HashSet<int>();
 
-        public static void SetControls(CheckedListBox soundFilterList, ComboBox playableMusicList)
+        public static void SetControls(CheckedListBox soundFilterList, ComboBox playableMusicList,
+            CheckedListBox musicFilterList)
         {
+            _musicFilterList = musicFilterList;
             _soundFilterList = soundFilterList;
             _playableMusicList = playableMusicList;
         }
@@ -94,6 +98,17 @@ namespace Assistant.Filters
 
             name = string.Empty;
             return false;
+        }
+
+        public static bool IsFilteredMusic(int musicId)
+        {
+            return MusicFilters.Contains(musicId) && Config.GetBool("MusicFilterEnabled");
+        }
+
+        public static void SetMusicFilter(Music music, bool filter)
+        {
+            if (filter ? MusicFilters.Add(music.Id) : MusicFilters.Remove(music.Id))
+                AreaMusic.OnFilterChanged();
         }
 
         public static string GetSoundName(ushort soundId)
@@ -786,6 +801,13 @@ namespace Assistant.Filters
                 xml.WriteAttributeString("serial", filter.Serial.ToString());
                 xml.WriteEndElement();
             }
+
+            foreach (int id in MusicFilters)
+            {
+                xml.WriteStartElement("musicfilter");
+                xml.WriteAttributeString("id", id.ToString());
+                xml.WriteEndElement();
+            }
         }
 
         public static void Load(XmlElement node)
@@ -811,6 +833,12 @@ namespace Assistant.Filters
                         // bad entry, ignore
                     }
                 }
+
+                foreach (XmlElement el in node.GetElementsByTagName("musicfilter"))
+                {
+                    if (int.TryParse(el.GetAttribute("id"), out int id))
+                        MusicFilters.Add(id);
+                }
             }
             catch
             {
@@ -823,6 +851,7 @@ namespace Assistant.Filters
         public static void ClearAll()
         {
             SoundFilters.Clear();
+            MusicFilters.Clear();
         }
 
         public static void RedrawList()
@@ -862,6 +891,19 @@ namespace Assistant.Filters
                 }
 
                 s.SelectedIndex = 0;
+                s.EndUpdate();
+            });
+
+            _musicFilterList?.SafeAction(s =>
+            {
+                s.BeginUpdate();
+                s.Items.Clear();
+
+                foreach (Music music in MusicList)
+                {
+                    s.Items.Add(music, MusicFilters.Contains(music.Id));
+                }
+
                 s.EndUpdate();
             });
         }

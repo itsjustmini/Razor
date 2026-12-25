@@ -46,6 +46,7 @@ namespace Assistant.Filters
 
         private static ushort? _track; // of the area the player is in
         private static bool _playing; // what is playing now was started here
+        private static ushort? _serverTrack; // what is playing now was started by the server
         private static bool _loggedIn;
         private static Timer _leaveTimer;
         private static Timer _loginTimer;
@@ -134,6 +135,7 @@ namespace Assistant.Filters
             _loggedIn = false;
             _track = null;
             _playing = false;
+            _serverTrack = null;
             StopTimer(ref _leaveTimer);
             StopTimer(ref _loginTimer);
             StopTimer(ref _repeatTimer);
@@ -163,6 +165,7 @@ namespace Assistant.Filters
             if (track != StopTrack)
             {
                 OnOtherMusic();
+                _serverTrack = track;
                 return false;
             }
 
@@ -190,7 +193,31 @@ namespace Assistant.Filters
         public static void OnOtherMusic()
         {
             _playing = false;
+            _serverTrack = null;
             StopTimer(ref _repeatTimer);
+        }
+
+        /// <summary>
+        /// The music filter was switched on or off, or tracks were added or removed
+        /// </summary>
+        public static void OnFilterChanged()
+        {
+            if (_track != null && SoundMusicManager.IsFilteredMusic(_track.Value))
+                Leave();
+
+            if (_serverTrack != null && SoundMusicManager.IsFilteredMusic(_serverTrack.Value))
+                StopServerMusic();
+
+            Update();
+        }
+
+        /// <summary>
+        /// Play the music of the area instead of what the server started, or nothing when there is none
+        /// </summary>
+        public static void StopServerMusic()
+        {
+            if (!OnServerMusic(StopTrack))
+                Client.Instance.SendToClient(new PlayMusic(StopTrack));
         }
 
         /// <summary>
@@ -216,6 +243,9 @@ namespace Assistant.Filters
                 return;
 
             ushort? track = FindTrack(World.Player.Position.X, World.Player.Position.Y, map);
+
+            if (track != null && SoundMusicManager.IsFilteredMusic(track.Value))
+                track = null;
 
             if (track == null)
             {
@@ -252,6 +282,7 @@ namespace Assistant.Filters
 
         private static void Play(ushort track)
         {
+            _serverTrack = null;
             Client.Instance.SendToClient(new PlayMusic(track));
             RepeatAtEnd(track);
 

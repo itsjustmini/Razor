@@ -75,7 +75,7 @@ namespace Assistant
             FriendsManager.SetControls(friendsGroup, friendsList);
             DressList.SetControls(dressList, dressItems);
             TargetFilterManager.SetControls(targetFilter);
-            SoundMusicManager.SetControls(soundFilterList, playableMusicList);
+            SoundMusicManager.SetControls(soundFilterList, playableMusicList, musicFilterList);
             ScriptManager.SetControls(scriptEditor, scriptTree, scriptVariables);
             WaypointManager.SetControls(waypointList);
             OverheadManager.SetControls(cliLocOverheadView);
@@ -494,6 +494,7 @@ namespace Assistant
             showPlayingSoundInfo.SafeAction(s => { s.Checked = Config.GetBool("ShowPlayingSoundInfo"); });
             showPlayingMusic.SafeAction(s => { s.Checked = Config.GetBool("ShowMusicInfo"); });
             playAreaMusic.SafeAction(s => { s.Checked = Config.GetBool("PlayAreaMusic"); });
+            musicFilterEnabled.SafeAction(s => { s.Checked = Config.GetBool("MusicFilterEnabled"); });
 
             autoSaveScript.SafeAction(s => { s.Checked = Config.GetBool("AutoSaveScript"); });
             autoSaveScriptPlay.SafeAction(s => { s.Checked = Config.GetBool("AutoSaveScriptPlay"); });
@@ -6390,6 +6391,18 @@ namespace Assistant
         {
             Config.SetProperty("PlayAreaMusic", playAreaMusic.Checked);
             AreaMusic.OnOptionChanged();
+        }
+
+        private void musicFilterEnabled_CheckedChanged(object sender, EventArgs e)
+        {
+            Config.SetProperty("MusicFilterEnabled", musicFilterEnabled.Checked);
+            AreaMusic.OnFilterChanged();
+        }
+
+        private void musicFilterList_ItemCheck(object sender, ItemCheckEventArgs e)
+        {
+            SoundMusicManager.SetMusicFilter((SoundMusicManager.Music) musicFilterList.Items[e.Index],
+                e.NewValue == CheckState.Checked);
         }
 
         private void playScript_Click(object sender, EventArgs e)
