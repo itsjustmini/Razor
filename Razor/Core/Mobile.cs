@@ -381,8 +381,9 @@ namespace Assistant
             {
                 if (m_Map != value)
                 {
-                    OnMapChange(m_Map, value);
+                    byte old = m_Map;
                     m_Map = value;
+                    OnMapChange(old, value);
                 }
             }
         }
