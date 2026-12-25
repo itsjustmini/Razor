@@ -163,6 +163,11 @@ namespace Assistant
                         }
                     }
 
+                    // It is only told about changes from now on, so start with the current facet
+                    if (World.Player != null)
+                        PostMessage((IntPtr) wParam, (uint) UOAMessage.MAP_INFO, (IntPtr) World.Player.Map,
+                            IntPtr.Zero);
+
                     return 1;
                 }
 

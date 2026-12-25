@@ -2152,7 +2152,16 @@ namespace Assistant
                 case 0x08: // map change
                 {
                     if (World.Player != null)
-                        World.Player.Map = p.ReadByte();
+                    {
+                        byte map = p.ReadByte();
+
+                        // Felucca is the default, so logging in there is not a change
+                        if (World.Player.Map == map)
+                            UOAssist.PostMapChange(map);
+                        else
+                            World.Player.Map = map;
+                    }
+
                     break;
                 }
 
