@@ -651,12 +651,29 @@ void DrawColorTitleBar(HTHEME hTheme, HWND hWnd, HDC hOutDC, bool active, bool m
 		DeleteObject(hFont);
 }
 
+#define TITLEBAR_TIMER 0xAB
+
+VOID CALLBACK RetryTitleBar(HWND hWnd, UINT, UINT_PTR timerId, DWORD)
+{
+	KillTimer(hWnd, timerId);
+	PostMessage(hWnd, WM_CUSTOMTITLE, 0, 0);
+}
+
 void RedrawTitleBar(HWND hWnd, bool active)
 {
 	if (!pShared)
 		return;
 
-	WaitForSingleObject(CommMutex, INFINITE);
+	// Never wait here. Windows can ask for this while the client waits for Razor, and Razor can be waiting for the
+	// client with the mutex locked. Try again a bit later.
+	DWORD wait = WaitForSingleObject(CommMutex, 0);
+	if (wait != WAIT_OBJECT_0 && wait != WAIT_ABANDONED)
+	{
+		if (wait == WAIT_TIMEOUT)
+			SetTimer(hWnd, TITLEBAR_TIMER, 25, RetryTitleBar);
+		return;
+	}
+
 	if (pShared->TitleBar[0] == 0)
 	{
 		ReleaseMutex(CommMutex);

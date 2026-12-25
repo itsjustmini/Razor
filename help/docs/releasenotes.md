@@ -13,6 +13,7 @@ Below is a list of the latest releases notes going back to the first release of 
 * Razor's windows are now sharp and the right size on every monitor when your monitors use different scaling (OSI client only, Windows 10 1703 or later). If you keep your old `Razor.exe.config`, copy the `System.Windows.Forms.ApplicationConfigurationSection` part from the new one to turn this on.
 * Added an option to play the music of the town or dungeon you are in, for servers that don't do that themselves (Filters > Sound & Music, off by default).
 * Added a music filter to turn off specific music (Filters > Sound & Music).
+* Fixed the OSI client and Razor sometimes freezing, for example when logging in.
 
 * Changed `setlasttarget` to require you provide a serial or variable as parameter. See [docs](guide/commands.md#setlasttarget).
 
