@@ -62,7 +62,6 @@ namespace Assistant.Filters
             public string Name { get; set; }
             public int Id { get; set; }
             public bool Loop { get; set; }
-            public TimeSpan? Length { get; set; }
 
             public override string ToString()
             {
@@ -167,79 +166,6 @@ namespace Assistant.Filters
 
             loop = false;
             return "(unknown)";
-        }
-
-        /// <summary>
-        /// How long a track plays, or zero if that is not known
-        /// </summary>
-        public static TimeSpan GetMusicLength(int musicId)
-        {
-            if (MusicList.Count == 0)
-                RedrawList();
-
-            Music music = MusicList.Find(x => x.Id == musicId);
-
-            if (music == null)
-                return TimeSpan.Zero;
-
-            if (music.Length == null)
-            {
-                try
-                {
-                    string path = $"{Client.Instance.GetUoFilePath()}\\Music\\Digital\\{music.Name}";
-
-                    if (!path.EndsWith(".mp3", StringComparison.OrdinalIgnoreCase))
-                        path += ".mp3";
-
-                    music.Length = File.Exists(path) ? GetMp3Length(File.ReadAllBytes(path)) : TimeSpan.Zero;
-                }
-                catch
-                {
-                    music.Length = TimeSpan.Zero;
-                }
-            }
-
-            return music.Length.Value;
-        }
-
-        // kbit/s of MPEG 1 and MPEG 2/2.5 layer III
-        private static readonly int[] Mp3BitRates1 = {0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320};
-        private static readonly int[] Mp3BitRates2 = {0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160};
-        private static readonly int[] Mp3SampleRates = {44100, 48000, 32000};
-
-        private static TimeSpan GetMp3Length(byte[] data)
-        {
-            double seconds = 0;
-            int pos = 0;
-
-            // Skip the ID3 tag, it can contain a picture
-            if (data.Length > 10 && data[0] == 'I' && data[1] == 'D' && data[2] == '3')
-                pos = 10 + ((data[6] << 21) | (data[7] << 14) | (data[8] << 7) | data[9]);
-
-            // Add up all frames, that also works with a variable bit rate
-            while (pos + 4 <= data.Length)
-            {
-                int version = (data[pos + 1] >> 3) & 3; // 0 = 2.5, 2 = 2, 3 = 1
-                int layer = (data[pos + 1] >> 1) & 3; // 1 = III
-                int bitRate = data[pos + 2] >> 4;
-                int sampleRate = (data[pos + 2] >> 2) & 3;
-
-                if (data[pos] != 0xFF || (data[pos + 1] & 0xE0) != 0xE0 || version == 1 || layer != 1 ||
-                    bitRate == 0 || bitRate == 15 || sampleRate == 3)
-                {
-                    pos++;
-                    continue;
-                }
-
-                int rate = Mp3SampleRates[sampleRate] >> (version == 3 ? 0 : version == 2 ? 1 : 2);
-                int samples = version == 3 ? 1152 : 576;
-                int bits = (version == 3 ? Mp3BitRates1 : Mp3BitRates2)[bitRate] * 1000;
-
-                seconds += (double) samples / rate;
-                pos += samples / 8 * bits / rate + ((data[pos + 2] >> 1) & 1);
-            }
-
-            return TimeSpan.FromSeconds(seconds);
         }
 
         public static void AddSoundFilter(Sound filter)

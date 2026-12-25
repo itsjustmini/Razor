@@ -35,7 +35,6 @@ namespace Assistant.Filters
 
         private static readonly TimeSpan LeaveDelay = TimeSpan.FromSeconds(5);
         private static readonly TimeSpan LoginDelay = TimeSpan.FromSeconds(2);
-        private static readonly TimeSpan RepeatDelay = TimeSpan.FromSeconds(1);
 
         private class Area
         {
@@ -53,7 +52,6 @@ namespace Assistant.Filters
         private static bool _loggedIn;
         private static Timer _leaveTimer;
         private static Timer _loginTimer;
-        private static Timer _repeatTimer; // for tracks the client does not loop
 
         private static List<Area> LoadAreas(string path)
         {
@@ -142,7 +140,6 @@ namespace Assistant.Filters
             _clientTrack = null;
             StopTimer(ref _leaveTimer);
             StopTimer(ref _loginTimer);
-            StopTimer(ref _repeatTimer);
         }
 
         public static void OnLoginComplete()
@@ -222,7 +219,6 @@ namespace Assistant.Filters
         {
             _playing = false;
             _serverTrack = null;
-            StopTimer(ref _repeatTimer);
         }
 
         /// <summary>
@@ -312,42 +308,12 @@ namespace Assistant.Filters
         {
             _serverTrack = null;
             SendToClient(track);
-            RepeatAtEnd(track);
 
             if (Config.GetBool("ShowMusicInfo"))
             {
                 World.Player.SendMessage(
                     $"Playing Area Music: '{SoundMusicManager.GetMusicName(track, out bool loop)}' (id: '{track}' loop: '{loop}')");
             }
-        }
-
-        private static void RepeatAtEnd(ushort track)
-        {
-            StopTimer(ref _repeatTimer);
-
-            SoundMusicManager.GetMusicName(track, out bool loop);
-
-            if (loop)
-                return;
-
-            TimeSpan length = SoundMusicManager.GetMusicLength(track);
-
-            if (length == TimeSpan.Zero)
-                return;
-
-            _repeatTimer = Timer.DelayedCallback(length + RepeatDelay, () =>
-            {
-                _repeatTimer = null;
-
-                if (!_playing || World.Player == null)
-                    return;
-
-                // The client may ignore a track that it thinks is still playing
-                SendToClient(StopTrack);
-                SendToClient(track);
-                RepeatAtEnd(track);
-            });
-            _repeatTimer.Start();
         }
 
         private static void StopTimer(ref Timer timer)
