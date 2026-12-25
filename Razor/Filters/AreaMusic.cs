@@ -31,6 +31,8 @@ namespace Assistant.Filters
         // Not a track, makes the client stop the music. OSI sends the same.
         public const ushort StopTrack = 0x0FFF;
 
+        private const ushort UnknownTrack = 0x0FFE; // the client does not have it, so it plays nothing
+
         private static readonly TimeSpan LeaveDelay = TimeSpan.FromSeconds(5);
         private static readonly TimeSpan LoginDelay = TimeSpan.FromSeconds(2);
         private static readonly TimeSpan RepeatDelay = TimeSpan.FromSeconds(1);
@@ -47,6 +49,7 @@ namespace Assistant.Filters
         private static ushort? _track; // of the area the player is in
         private static bool _playing; // what is playing now was started here
         private static ushort? _serverTrack; // what is playing now was started by the server
+        private static ushort? _clientTrack; // the last one sent to the client, null when that is not known
         private static bool _loggedIn;
         private static Timer _leaveTimer;
         private static Timer _loginTimer;
@@ -136,6 +139,7 @@ namespace Assistant.Filters
             _track = null;
             _playing = false;
             _serverTrack = null;
+            _clientTrack = null;
             StopTimer(ref _leaveTimer);
             StopTimer(ref _loginTimer);
             StopTimer(ref _repeatTimer);
@@ -153,6 +157,30 @@ namespace Assistant.Filters
                 Update();
             });
             _loginTimer.Start();
+        }
+
+        /// <summary>
+        /// Send music to the client. The OSI client ignores another track in the first 10 seconds of the one that
+        /// is playing, and then also ignores that track later because it thinks it is playing. It does not do that
+        /// after a stop.
+        /// </summary>
+        public static void SendToClient(ushort track)
+        {
+            if (Client.IsOSI && track < StopTrack && track != _clientTrack && _clientTrack != StopTrack)
+            {
+                // The client ignores a stop as well when nothing was sent before, but the music of
+                // the login screen can still be playing then
+                if (_clientTrack == null)
+                    Client.Instance.SendToClient(new PlayMusic(UnknownTrack));
+
+                Client.Instance.SendToClient(new PlayMusic(StopTrack));
+            }
+
+            Client.Instance.SendToClient(new PlayMusic(track));
+
+            // Higher numbers are short tracks that play over the music, the client handles those apart
+            if (track < StopTrack || (track == StopTrack && _clientTrack != null))
+                _clientTrack = track;
         }
 
         /// <summary>
@@ -217,7 +245,7 @@ namespace Assistant.Filters
         public static void StopServerMusic()
         {
             if (!OnServerMusic(StopTrack))
-                Client.Instance.SendToClient(new PlayMusic(StopTrack));
+                SendToClient(StopTrack);
         }
 
         /// <summary>
@@ -275,7 +303,7 @@ namespace Assistant.Filters
             _track = null;
 
             if (_playing && World.Player != null)
-                Client.Instance.SendToClient(new PlayMusic(StopTrack));
+                SendToClient(StopTrack);
 
             OnOtherMusic();
         }
@@ -283,7 +311,7 @@ namespace Assistant.Filters
         private static void Play(ushort track)
         {
             _serverTrack = null;
-            Client.Instance.SendToClient(new PlayMusic(track));
+            SendToClient(track);
             RepeatAtEnd(track);
 
             if (Config.GetBool("ShowMusicInfo"))
@@ -315,8 +343,8 @@ namespace Assistant.Filters
                     return;
 
                 // The client may ignore a track that it thinks is still playing
-                Client.Instance.SendToClient(new PlayMusic(StopTrack));
-                Client.Instance.SendToClient(new PlayMusic(track));
+                SendToClient(StopTrack);
+                SendToClient(track);
                 RepeatAtEnd(track);
             });
             _repeatTimer.Start();

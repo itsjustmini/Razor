@@ -3054,11 +3054,12 @@ namespace Assistant
                 return;
             }
 
+            args.Block = true;
+
             if (AreaMusic.OnServerMusic(musicId))
-            {
-                args.Block = true;
                 return;
-            }
+
+            AreaMusic.SendToClient(musicId);
 
             if (World.Player == null)
                 return;

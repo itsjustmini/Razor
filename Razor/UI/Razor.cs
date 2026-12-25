@@ -6379,7 +6379,7 @@ namespace Assistant
                 return;
 
             AreaMusic.OnOtherMusic();
-            Client.Instance.SendToClient(new PlayMusic(Convert.ToUInt16(playableMusicList.SelectedIndex)));
+            AreaMusic.SendToClient(Convert.ToUInt16(playableMusicList.SelectedIndex));
         }
 
         private void showPlayingMusic_CheckedChanged(object sender, EventArgs e)

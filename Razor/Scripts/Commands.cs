@@ -525,7 +525,7 @@ namespace Assistant.Scripts
             }
 
             AreaMusic.OnOtherMusic();
-            Client.Instance.SendToClient(new PlayMusic(vars[0].AsUShort()));
+            AreaMusic.SendToClient(vars[0].AsUShort());
 
             return true;
         }

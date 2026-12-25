@@ -14,6 +14,7 @@ Below is a list of the latest releases notes going back to the first release of 
 * Added an option to play the music of the town or dungeon you are in, for servers that don't do that themselves (Filters > Sound & Music, off by default).
 * Added a music filter to turn off specific music (Filters > Sound & Music).
 * Fixed the OSI client and Razor sometimes freezing, for example when logging in.
+* Fixed the OSI client sometimes not starting other music, for example when going in and out of a town.
 
 * Changed `setlasttarget` to require you provide a serial or variable as parameter. See [docs](guide/commands.md#setlasttarget).
 
