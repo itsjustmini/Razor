@@ -6377,6 +6377,7 @@ namespace Assistant
             if (playableMusicList.SelectedIndex < 0 || World.Player == null)
                 return;
 
+            AreaMusic.OnOtherMusic();
             Client.Instance.SendToClient(new PlayMusic(Convert.ToUInt16(playableMusicList.SelectedIndex)));
         }
 

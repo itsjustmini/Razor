@@ -61,4 +61,4 @@ Mobiles on this list will be ignored completely by Razor.
 * Show playing music info
     - If the server plays music, show the name in system messages.
 * Play music for towns and dungeons
-    - Plays the music of the town or dungeon you are in, for servers that don't do that themselves. It stops a few seconds after you leave. If the server plays something, that is left alone, and the music of the area starts again when it ends. You can change the areas and their music in `areamusic.def`. Off by default.
+    - Plays the music of the town or dungeon you are in, for servers that don't do that themselves. It repeats until you leave, and stops a few seconds after that. If the server plays something, that is left alone, and the music of the area starts again when it ends. You can change the areas and their music in `areamusic.def`. Off by default.

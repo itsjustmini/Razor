@@ -33,6 +33,7 @@ namespace Assistant.Filters
 
         private static readonly TimeSpan LeaveDelay = TimeSpan.FromSeconds(5);
         private static readonly TimeSpan LoginDelay = TimeSpan.FromSeconds(2);
+        private static readonly TimeSpan RepeatDelay = TimeSpan.FromSeconds(1);
 
         private class Area
         {
@@ -48,6 +49,7 @@ namespace Assistant.Filters
         private static bool _loggedIn;
         private static Timer _leaveTimer;
         private static Timer _loginTimer;
+        private static Timer _repeatTimer; // for tracks the client does not loop
 
         private static List<Area> LoadAreas(string path)
         {
@@ -134,6 +136,7 @@ namespace Assistant.Filters
             _playing = false;
             StopTimer(ref _leaveTimer);
             StopTimer(ref _loginTimer);
+            StopTimer(ref _repeatTimer);
         }
 
         public static void OnLoginComplete()
@@ -159,7 +162,7 @@ namespace Assistant.Filters
         {
             if (track != StopTrack)
             {
-                _playing = false;
+                OnOtherMusic();
                 return false;
             }
 
@@ -168,7 +171,7 @@ namespace Assistant.Filters
                 // Outside, or just left. Start again when the player comes back.
                 StopTimer(ref _leaveTimer);
                 _track = null;
-                _playing = false;
+                OnOtherMusic();
                 return false;
             }
 
@@ -179,6 +182,15 @@ namespace Assistant.Filters
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// Something else than the music of the area is playing now
+        /// </summary>
+        public static void OnOtherMusic()
+        {
+            _playing = false;
+            StopTimer(ref _repeatTimer);
         }
 
         /// <summary>
@@ -235,18 +247,48 @@ namespace Assistant.Filters
             if (_playing && World.Player != null)
                 Client.Instance.SendToClient(new PlayMusic(StopTrack));
 
-            _playing = false;
+            OnOtherMusic();
         }
 
         private static void Play(ushort track)
         {
             Client.Instance.SendToClient(new PlayMusic(track));
+            RepeatAtEnd(track);
 
             if (Config.GetBool("ShowMusicInfo"))
             {
                 World.Player.SendMessage(
                     $"Playing Area Music: '{SoundMusicManager.GetMusicName(track, out bool loop)}' (id: '{track}' loop: '{loop}')");
             }
+        }
+
+        private static void RepeatAtEnd(ushort track)
+        {
+            StopTimer(ref _repeatTimer);
+
+            SoundMusicManager.GetMusicName(track, out bool loop);
+
+            if (loop)
+                return;
+
+            TimeSpan length = SoundMusicManager.GetMusicLength(track);
+
+            if (length == TimeSpan.Zero)
+                return;
+
+            _repeatTimer = Timer.DelayedCallback(length + RepeatDelay, () =>
+            {
+                _repeatTimer = null;
+
+                if (!_playing || World.Player == null)
+                    return;
+
+                // The client may ignore a track that it thinks is still playing
+                Client.Instance.SendToClient(new PlayMusic(StopTrack));
+                Client.Instance.SendToClient(new PlayMusic(track));
+                RepeatAtEnd(track);
+            });
+            _repeatTimer.Start();
         }
 
         private static void StopTimer(ref Timer timer)

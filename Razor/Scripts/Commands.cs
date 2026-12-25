@@ -22,6 +22,7 @@ using System.Drawing;
 using System.Linq;
 using System.Text;
 using Assistant.Core;
+using Assistant.Filters;
 using Assistant.HotKeys;
 using Assistant.Scripts.Engine;
 using Assistant.Scripts.Helpers;
@@ -523,6 +524,7 @@ namespace Assistant.Scripts
                 throw new RunTimeError("Usage: music (id)");
             }
 
+            AreaMusic.OnOtherMusic();
             Client.Instance.SendToClient(new PlayMusic(vars[0].AsUShort()));
 
             return true;
