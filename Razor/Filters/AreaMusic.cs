@@ -29,7 +29,7 @@ namespace Assistant.Filters
     public static class AreaMusic
     {
         // Not a track, makes the client stop the music. OSI sends the same.
-        private const ushort StopTrack = 0x0FFF;
+        public const ushort StopTrack = 0x0FFF;
 
         private static readonly TimeSpan LeaveDelay = TimeSpan.FromSeconds(5);
         private static readonly TimeSpan LoginDelay = TimeSpan.FromSeconds(2);
@@ -151,11 +151,34 @@ namespace Assistant.Filters
         }
 
         /// <summary>
-        /// The server started or stopped music itself, leave that alone
+        /// The server started or stopped music itself. Its music is left alone, but when it stops the music
+        /// inside an area the music of that area plays on.
         /// </summary>
-        public static void OnServerMusic()
+        /// <returns>true if the client should not get to see it</returns>
+        public static bool OnServerMusic(ushort track)
         {
-            _playing = false;
+            if (track != StopTrack)
+            {
+                _playing = false;
+                return false;
+            }
+
+            if (_track == null || _leaveTimer != null)
+            {
+                // Outside, or just left. Start again when the player comes back.
+                StopTimer(ref _leaveTimer);
+                _track = null;
+                _playing = false;
+                return false;
+            }
+
+            if (!_playing)
+            {
+                _playing = true;
+                Play(_track.Value);
+            }
+
+            return true;
         }
 
         /// <summary>

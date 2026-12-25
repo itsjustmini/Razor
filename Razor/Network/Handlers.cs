@@ -3038,7 +3038,13 @@ namespace Assistant
 
         private static void PlayMusic(Packet p, PacketHandlerEventArgs args)
         {
-            AreaMusic.OnServerMusic();
+            ushort musicId = p.ReadUInt16();
+
+            if (AreaMusic.OnServerMusic(musicId))
+            {
+                args.Block = true;
+                return;
+            }
 
             if (World.Player == null)
                 return;
@@ -3046,7 +3052,11 @@ namespace Assistant
             if (!Config.GetBool("ShowMusicInfo"))
                 return;
 
-            ushort musicId = p.ReadUInt16();
+            if (musicId == AreaMusic.StopTrack)
+            {
+                World.Player.SendMessage("Music stopped");
+                return;
+            }
 
             World.Player.SendMessage(
                 $"Playing Music: '{SoundMusicManager.GetMusicName(musicId, out bool loop)}' (id: '{musicId}' loop: '{loop}')");
