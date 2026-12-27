@@ -714,7 +714,7 @@ namespace Assistant
             i.Container = cser;
             if (i.IsNew)
                 Item.UpdateContainers();
-            if (!SearchExemptionAgent.IsExempt(i) &&
+            if (World.Player != null && !SearchExemptionAgent.IsExempt(i) &&
                 (i.IsChildOf(World.Player.Backpack) || i.IsChildOf(World.Player.Quiver)))
                 Counter.Count(i);
         }
@@ -823,7 +823,8 @@ namespace Assistant
                 p.Write((ushort) (ltHue & 0x3FFF));
             }
 
-            if (i.Layer == Layer.Backpack && isNew && Config.GetBool("AutoSearch") && ser == World.Player.Serial)
+            if (i.Layer == Layer.Backpack && isNew && Config.GetBool("AutoSearch") && World.Player != null &&
+                ser == World.Player.Serial)
             {
                 _ignoreGumps.Add(i);
                 PlayerData.DoubleClick(i);
