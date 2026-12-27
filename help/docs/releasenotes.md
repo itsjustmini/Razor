@@ -15,6 +15,7 @@ Below is a list of the latest releases notes going back to the first release of 
 * Added a music filter to turn off specific music (Filters > Sound & Music).
 * Fixed the OSI client and Razor sometimes freezing, for example when logging in.
 * Fixed the OSI client sometimes not starting other music, for example when going in and out of a town.
+* Fixed your position not updating while you are on a moving boat.
 
 * Changed `setlasttarget` to require you provide a serial or variable as parameter. See [docs](guide/commands.md#setlasttarget).
 

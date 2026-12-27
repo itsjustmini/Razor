@@ -504,12 +504,34 @@ namespace Assistant
             }
         }
 
+        private bool _movingWithBoat;
+
+        /// <summary>
+        /// Changes the position without treating it as a step, because it's the boat that moved
+        /// </summary>
+        public void MoveWithBoat(Point3D position)
+        {
+            _movingWithBoat = true;
+
+            try
+            {
+                Position = position;
+            }
+            finally
+            {
+                _movingWithBoat = false;
+            }
+        }
+
         public override void OnPositionChanging(Point3D oldPos)
         {
-            if (!IsGhost)
-                StealthSteps.OnMove();
+            if (!_movingWithBoat)
+            {
+                if (!IsGhost)
+                    StealthSteps.OnMove();
 
-            AutoOpenDoors(false);
+                AutoOpenDoors(false);
+            }
 
             List<Mobile> mlist = new List<Mobile>(World.Mobiles.Values);
             for (int i = 0; i < mlist.Count; i++)

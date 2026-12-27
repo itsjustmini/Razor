@@ -119,6 +119,8 @@ namespace Assistant
                 RunUOProtocolExtention); // Special RunUO protocol extentions (for KUOC/Razor)
 
             PacketHandler.RegisterServerToClientViewer(0xF3, SAWorldItem);
+            PacketHandler.RegisterServerToClientViewer(0xF6, BoatMoving);
+            PacketHandler.RegisterServerToClientViewer(0xF7, BoatContents);
 
             PacketHandler.RegisterServerToClientViewer(0x2C, ResurrectionGump);
 
@@ -1915,6 +1917,87 @@ namespace Assistant
 
             if (Config.GetBool("ShowStaticWalls"))
                 args.Block = WallStaticFilter.MakeWallStatic(item);
+        }
+
+        /// <summary>
+        /// A boat moved, with everything on it. The player is in the list like everyone else, and gets no other update.
+        /// </summary>
+        private static void BoatMoving(PacketReader p, PacketHandlerEventArgs args)
+        {
+            if (World.Player == null)
+                return;
+
+            Serial boat = p.ReadUInt32();
+            p.ReadByte(); // speed
+            p.ReadByte(); // direction it moves in
+            p.ReadByte(); // direction it faces
+
+            Point3D? playerPosition = null;
+
+            MoveWithBoat(boat, new Point3D(p.ReadUInt16(), p.ReadUInt16(), p.ReadInt16()), ref playerPosition);
+
+            int count = p.ReadUInt16();
+            for (int i = 0; i < count && p.Position + 10 <= p.Length; i++)
+            {
+                Serial serial = p.ReadUInt32();
+                MoveWithBoat(serial, new Point3D(p.ReadUInt16(), p.ReadUInt16(), p.ReadInt16()), ref playerPosition);
+            }
+
+            if (playerPosition.HasValue)
+                World.Player.MoveWithBoat(playerPosition.Value);
+        }
+
+        /// <summary>
+        /// A boat and everything on it, as a list of 0xF3 packets.
+        /// </summary>
+        private static void BoatContents(PacketReader p, PacketHandlerEventArgs args)
+        {
+            if (World.Player == null)
+                return;
+
+            int count = p.ReadUInt16();
+            if (count == 0)
+                return;
+
+            int start = p.Position;
+            int size = (p.Length - start) / count; // 24 or 26, depending on the client version
+            if (size < 24)
+                return;
+
+            Point3D? playerPosition = null;
+
+            for (int i = 0; i < count; i++)
+            {
+                p.Position = start + i * size + 4; // packet id, unknown, type
+                Serial serial = p.ReadUInt32();
+
+                p.Position += 7; // id, direction, amount, amount
+                MoveWithBoat(serial, new Point3D(p.ReadUInt16(), p.ReadUInt16(), p.ReadSByte()), ref playerPosition);
+            }
+
+            if (playerPosition.HasValue)
+                World.Player.MoveWithBoat(playerPosition.Value);
+        }
+
+        // The player has to be moved last, because that removes everything that is now out of range
+        private static void MoveWithBoat(Serial serial, Point3D position, ref Point3D? playerPosition)
+        {
+            if (serial == World.Player.Serial)
+            {
+                playerPosition = position;
+            }
+            else if (serial.IsMobile)
+            {
+                Mobile m = World.FindMobile(serial);
+                if (m != null)
+                    m.Position = position;
+            }
+            else if (serial.IsItem)
+            {
+                Item item = World.FindItem(serial);
+                if (item != null && item.Container == null)
+                    item.Position = position;
+            }
         }
 
         public static System.Text.StringBuilder SpellPowerwordsBuilder { get; set; } =
